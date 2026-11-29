@@ -6,12 +6,12 @@ verify"); `ship` applies it at once and `tier.md` records it.
 
 | Stop | After | File shown | T0 | T1 | T2 | "change" means |
 |---|---|---|---|---|---|---|
-| intake | intake | `decisions.md` | – | – | on | edit files, `intake changed`, re-run intake |
-| understand | understand | `combined.md` or `spec.md` | – | – | on | `understand changed`, re-run understand |
-| plan | plan | `plan.md` (with the execution method) | – | on | on | revise, `plan changed`, stop again |
+| intake | intake | `decisions.md` | – | – | on | edit files, `ft log <folder> intake changed decisions.md <what>`, re-run intake |
+| understand | understand | `combined.md` or `spec.md` | – | – | on | `ft log <folder> understand changed <combined.md\|spec.md> <what>`, re-run understand |
+| plan | plan | `plan.md` (with the execution method) | – | on | on | revise, `ft log <folder> plan changed plan.md <what>`, stop again |
 | review | review | the review output | – | – | on | loop to build, then review and verify again |
 | verify | verify | `verify.md` and `gaps.md` | – | – | on | loop to build, then review and verify again |
-| PR | finalize | `pr-body.md` and the PR url | – | – | on | edit body or commits, `finalize changed`, stop again |
+| PR | finalize | `pr-body.md` and the PR url | – | – | on | edit body or commits, `ft log <folder> finalize changed pr-body.md <what>`, stop again |
 
 Retro always asks before applying anything, at every tier. Tier confirmation itself belongs to `tier`.
 

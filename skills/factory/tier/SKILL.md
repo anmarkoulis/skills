@@ -7,7 +7,8 @@ description: Use as the second step of anmarkoulis:ship, and again after underst
 
 Proposes one risk tier with one line of reasoning and writes `tier.md`. The tier decides which stops run
 (`ship`'s stops table), how deep each step goes (below) and where a person must approve. Contracts:
-[../../../contracts/README.md](../../../contracts/README.md).
+[../../../contracts/README.md](../../../contracts/README.md). `ft` means `bash <plugin root>/contracts/factory-task`; the plugin root is three directories above this skill's
+base directory.
 
 **Layers:** resolve them first ([resolving layers](../../../contracts/README.md#resolving-layers)).
 
@@ -48,7 +49,7 @@ and update the heading.
 
 By the **confirmation** policy (default: confirm T2, announce T0 and T1): to confirm, ask "T2 because
 <reason>. Continue at T2?" and wait; to announce, say the tier and reason in one line and continue unless the user
-interrupts. Log `tier done <date> tier.md`.
+interrupts. Log `ft log <folder> tier done tier.md <tier>: <why>`. Then print the [step report](../../../contracts/README.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next). The announce line is part of it.
 
 ## Per-run asks and lasting changes
 

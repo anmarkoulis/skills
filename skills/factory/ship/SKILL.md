@@ -20,15 +20,15 @@ is three directories above this skill's base directory.
    (user), the first `factory layers:` line in `AGENTS.md`, else `CLAUDE.md`, at the repo root (repo), and the
    first `factory personal layers:` line in `CLAUDE.local.md` at the repo root (local). No line: core only. Once
    the task folder exists, log
-   `ship done <date> status.md layers: <prefix> (<level>) < … or none (from <file>; …)`, for example
+   `ft log <folder> ship done status.md "layers: <prefix> (<level>) < … or none (from <file>; …)"`, for example
    `layers: am (user) < sk (repo) (from ~/.claude/CLAUDE.md; AGENTS.md)`.
    Then resolve ship's own points ([resolving layers](../../../contracts/README.md#resolving-layers)).
 3. **Resolution table.** For every skill of this plugin whose Override points table has a point, list which
    skills were found: the core skill plus each declared layer's `<prefix>-<skill>` that exists, for example
    `verify: anmarkoulis:verify + shop-verify` or `tracker: anmarkoulis:tracker (no layer variant)`. A missing variant means the core default applies. Print the
-   table, and once the task folder exists log `ship done <date> status.md resolution: <step>: <skills>; …`.
+   table, and once the task folder exists log `ft log <folder> ship done status.md "resolution: <step>: <skills>; …"`.
 4. **Accelerators.** Check the available skills for the soft dependencies each step names. Log
-   `ship done <date> status.md accelerators: <present ones, or none>`, so a shallower run is visible.
+   `ft log <folder> ship done status.md accelerators: <present ones, or none>`, so a shallower run is visible.
 
 ## Running a step
 
@@ -37,7 +37,11 @@ is three directories above this skill's base directory.
    any skill it calls ([resolving layers](../../../contracts/README.md#resolving-layers)).
    If `anmarkoulis:<step>` is not in the session's skills but `<plugin root>/skills/factory/<step>/SKILL.md`
    exists, follow that file as the step and log
-   `ship done <date> status.md fallback: factory skills read from disk (plugin not loaded)`.
+   `ft log <folder> ship done status.md "fallback: factory skills read from disk (plugin not loaded)"`.
+2. **Check the step report:** after the step returns, check that it printed its
+   [step report](../../../contracts/README.md#step-report). When it did not, print it yourself, starting from
+   the step's last `status.md` line (`ft last <folder>`), before the next ask or step. Never print it twice.
+   Write one for `simplify` too.
 
 The step writes its own files and its own `status.md` line; `ship` logs the lines for the stops and for the
 steps it owns (`simplify`). A step that moves the task folder (`finalize`'s cleanup) returns its new path; use
@@ -58,14 +62,15 @@ that path from then on.
 | 9 | finalize | `anmarkoulis:finalize` | `pr-body.md`, PR url |
 | 10 | retro | `anmarkoulis:retro` | `retro.md`, `skill-fixes.md` |
 
-- A step whose skill is not installed is logged `<step> skipped <date> - <skill> not available` and the run
+- A step whose skill is not installed is logged `ft log <folder> <step> skipped - <skill> not available` and the run
   continues; the next step works from what exists. Never improvise a missing step's procedure.
 - **Re-tier** after understand when the root cause or the spec changes the size or risk: run `anmarkoulis:tier`
   again before plan.
 - **Simplify**: before touching anything, list the test cases that cover the changed code
   (`simplify/inventory-before.md`); after, list them again (`inventory-after.md`) and diff them
   (`inventory-diff.md`). A case dropped or weakened is a regression, not a simplification. `simplify` is the
-  built-in Claude Code skill; without it, do the same pass inline.
+  built-in Claude Code skill; without it, do the same pass inline. Log
+  `ft log <folder> simplify done simplify/inventory-diff.md <what changed>`.
 - **Review comes before verify.** A failed review or verify loops to build, and the whole review → verify path
   runs again. **Verify after every build round**, and again if any production line changed after a run.
 - **Loop cap.** Before any loop goes to build, check the cap and the repeated finding, and stop when either
@@ -76,7 +81,7 @@ that path from then on.
 
 The tier decides which stops are active ([stops.md](stops.md)). At an active stop, follow the [stop contract](../../../contracts/README.md#stops):
 show the file, ask **continue / change / stop here**. At an inactive stop, log
-`<step> done` and continue, but still show the summary in one line. Asks inside a step are never skipped.
+`ft log <folder> <step> done <file> <reason>`, print the step report and continue. Asks inside a step are never skipped.
 
 The tier is not known when intake ends, so run `tier` first and then apply the intake stop for that tier,
 showing `decisions.md` and `tier.md` together.
@@ -103,8 +108,8 @@ resumed from. If the file the line names is missing, re-run that step instead of
 | `retro done` | finished; nothing to resume |
 | `<step> done` or `<step> skipped` | the next step in the pipeline that runs at this tier |
 
-Work already committed before intake: after intake, log understand, plan and build as `skipped` with the
-commit sha as the reason, then continue at review.
+Work already committed before intake: after intake, log understand, plan and build as `ft log <folder> <step> skipped - <commit sha>`,
+then continue at review.
 
 ## Context budget
 

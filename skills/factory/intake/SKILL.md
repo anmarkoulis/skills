@@ -86,9 +86,10 @@ so. Then write `decisions.md`:
 
 ## Stop
 
-Log `intake stopped <date> decisions.md awaiting answer` and summarise in a few lines: ticket, flags,
-workspace, confidence. `ship` decides from the tier whether to wait for an answer here. On "change", edit the
-files, log `intake changed`, and stop again.
+Log `ft log <folder> intake stopped decisions.md awaiting answer` and summarise in a few lines: ticket, flags,
+workspace, confidence; that summary is part of the [step report](../../../contracts/README.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
+`ship` decides from the tier whether to wait for an answer here. On "change", edit the files, log
+`ft log <folder> intake changed decisions.md <what changed>`, and stop again.
 
 ## Do not
 

@@ -45,7 +45,7 @@ and post only after a yes. Move the ticket to the **ticket state** for "in revie
 
 Watch the checks (`gh pr checks <n> --watch`). Right after `gh pr create` it can report no checks; re-run until
 they are listed. A failure caused by the change goes back to build as
-`finalize loop <date> pr-body.md →build <failing check>` (then review and verify run again). A failure that is
+`ft log <folder> finalize loop pr-body.md →build <failing check>` (then review and verify run again). A failure that is
 not ours needs the same evidence rule as a pre-existing test failure: the same check failing on the base.
 
 ## 5. Merge and cleanup
@@ -59,8 +59,9 @@ move stops the cleanup; report it. A PR merged after finalize ends is caught by 
 
 ## Done
 
-Log `finalize stopped <date> pr-body.md awaiting answer` when the tier has a PR stop, otherwise
-`finalize done <date> pr-body.md <PR url>`. Either way, before any cleanup (section 5).
+Log `ft log <folder> finalize stopped pr-body.md awaiting answer` when the tier has a PR stop, otherwise
+`ft log <folder> finalize done pr-body.md <PR url> <what was committed and pushed>`. Either way, before any cleanup (section 5).
+Then print the [step report](../../../contracts/README.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 
 ## Override points
 

@@ -70,9 +70,9 @@ or an owner with `deferred` as the answer (the user approves each), then update 
 Once every row is answered, show `spec.md` and ask for approval, as a
 [stop](../../../contracts/README.md#stops) shows a file. On a change, update the spec, log
 `ft log <folder> spec changed spec.md <reason>` and go back to step 5. Once approved, `anmarkoulis:tracker`
-`post spec spec.md` and record where it went in `decisions.md`. Log `spec done <date> spec.md`.
+`post spec spec.md` and record where it went in `decisions.md`. Log `ft log <folder> spec done spec.md <what the spec decides>`. Then print the [step report](../../../contracts/README.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 
-The user abandons it or cannot answer a blocking row: log `spec stopped <date> spec-questions.md <reason>`; the
+The user abandons it or cannot answer a blocking row: log `ft log <folder> spec stopped spec-questions.md <reason>`; the
 open rows stay in the file.
 
 ## Override points

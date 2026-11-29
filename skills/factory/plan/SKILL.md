@@ -8,6 +8,8 @@ description: Use as the plan step of anmarkoulis:ship, once the work is understo
 Thin by design: it turns what intake and understand settled into an ordered task list. Writes `plan.md` in the
 task folder. The plan is temporary and never committed; decisions live in `decisions.md` and the ticket.
 Contracts: [../../../contracts/README.md](../../../contracts/README.md).
+`ft` means `bash <plugin root>/contracts/factory-task`; the plugin root is three directories above this skill's
+base directory.
 
 **Layers:** resolve them first ([resolving layers](../../../contracts/README.md#resolving-layers)).
 
@@ -54,9 +56,9 @@ comment in place). No ticket id, or the **plan destination** is `none`: skip and
 
 ## Done
 
-Log `plan stopped <date> plan.md awaiting answer`. `ship` shows the plan stop (`plan.md` as the
+Log `ft log <folder> plan stopped plan.md awaiting answer`. `ship` shows the plan stop (`plan.md` as the
 [stop contract](../../../contracts/README.md#stops) says, with the execution method and the scope table from
-[../ship/stops.md](../ship/stops.md)) when the tier has it, otherwise logs `plan done`.
+[../ship/stops.md](../ship/stops.md)) when the tier has it, otherwise logs `ft log <folder> plan done plan.md <what the plan covers>`. Then print the [step report](../../../contracts/README.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 
 ## Override points
 

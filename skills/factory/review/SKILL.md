@@ -7,6 +7,8 @@ description: Use as the review step of anmarkoulis:ship, after build and simplif
 
 Thin by design: it picks the reviewer and the depth, and owns the loop. The review itself is done by a review
 skill. Writes `review.md` in the task folder. Contracts: [../../../contracts/README.md](../../../contracts/README.md).
+`ft` means `bash <plugin root>/contracts/factory-task`; the plugin root is three directories above this skill's
+base directory.
 
 **Layers:** resolve them first ([resolving layers](../../../contracts/README.md#resolving-layers)).
 
@@ -42,10 +44,12 @@ Write `review.md`, merging the result files: reviewer, depth, independent or not
 the findings with the scope table from [../ship/stops.md](../ship/stops.md); the user keeps or drops each. Dropped
 findings go to `decisions.md` with the reason.
 
-- Findings kept that need code: log `review loop <date> review.md →build <findings, in short>`; `ship` sends it
+- Findings kept that need code: log `ft log <folder> review loop review.md →build <findings, in short>`; `ship` sends it
   to build, then review and verify run again.
-- No findings kept: log `review stopped <date> review.md awaiting answer` when the tier has a review stop,
-  otherwise `review done <date> review.md`.
+- No findings kept: log `ft log <folder> review stopped review.md awaiting answer` when the tier has a review stop,
+  otherwise `ft log <folder> review done review.md <what was reviewed, no findings kept>`.
+
+Then print the [step report](../../../contracts/README.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 
 ## Override points
 

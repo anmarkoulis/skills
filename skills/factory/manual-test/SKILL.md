@@ -77,8 +77,8 @@ is **case | expected on base | seen on base | expected on fix | seen on fix | ev
 run and why, state changed and restored, gaps (a touched flow with no case), and the verdict (the contract's: `success`, `flawed`,
 `success` with `not applicable: <reason>`, or `manual` when a person must look) with its evidence. A pass needs the screenshot or transcript and the observation behind it.
 
-Log `ft log <folder> manual-test done verify/manual.md`; not applicable:
-`manual-test skipped <date> verify/manual.md <reason>`.
+Log `ft log <folder> manual-test done verify/manual.md <cases run, verdict>`; not applicable:
+`ft log <folder> manual-test skipped verify/manual.md <reason>`. Then print the [step report](../../../contracts/README.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 
 ## Override points
 

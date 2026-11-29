@@ -8,6 +8,8 @@ description: Use as the verify step of anmarkoulis:ship, after review and after 
 Prove the change works and say what is not proven. Writes `verify.md`, `gaps.md` and logs under `verify/`.
 Never reports a pass without the command and its output. Never edits production code: a failure goes back to
 build. Contracts and evidence rules: [../../../contracts/README.md](../../../contracts/README.md).
+`ft` means `bash <plugin root>/contracts/factory-task`; the plugin root is three directories above this skill's
+base directory.
 
 **Layers:** resolve them first ([resolving layers](../../../contracts/README.md#resolving-layers)).
 
@@ -53,10 +55,12 @@ staging, production data). Add items found but out of scope, one line each.
 
 ## Done
 
-- All required levels pass: `verify stopped <date> verify.md awaiting answer` when the tier has a verify stop,
-  otherwise `verify done <date> verify.md`.
-- A failure: verdict `flawed`, log `verify loop <date> verify.md →build <failing command, in short>`.
+- All required levels pass: `ft log <folder> verify stopped verify.md awaiting answer` when the tier has a verify stop,
+  otherwise `ft log <folder> verify done verify.md <levels run, all pass>`.
+- A failure: verdict `flawed`, log `ft log <folder> verify loop verify.md →build <failing command, in short>`.
 - Something only a person can check: verdict `manual`, stop and ask.
+
+Then print the [step report](../../../contracts/README.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 
 ## Override points
 

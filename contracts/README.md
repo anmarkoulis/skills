@@ -48,7 +48,7 @@ bash <this folder>/factory-task move <slug> <from root> <to root> [<base>]
 ```
 
 Write lines only through the script. It checks the step name, the state, a file without whitespace, a one-line
-reason, the reason a `skipped` needs and the `→build` a `loop` starts with; the rest of the rules below are conventions:
+reason, the reason a `done` or `skipped` needs and the `→build` a `loop` starts with; the rest of the rules below are conventions:
 
 ```
 bash <this folder>/factory-task log <folder> <step> <state> <file> [<reason>]
@@ -58,7 +58,8 @@ bash <this folder>/factory-task rounds <folder>
 
 - The **last line** decides where a run resumes. Never infer progress from which files exist.
 - `<file>` is relative to the task folder, or absolute when it lives elsewhere (a review output).
-- `skipped` needs a reason. A loop is `<review|verify> loop <date> <file> →build <reason>`, followed by
+- `done` and `skipped` need a reason. The reason of a `done` is its one-line what-happened.
+  A loop is `<review|verify> loop <date> <file> →build <reason>`, followed by
   `build done <date> impl/status.md round <N> ← <review|verify>: <reason>`, where N is the number of earlier
   `build done` lines plus 1.
 - Facts that are not step events use step `ship`: `ship done <date> status.md layers: me (user) < acme, shop (repo) (from ~/.claude/CLAUDE.md; AGENTS.md)`,
@@ -97,7 +98,7 @@ asking, log `<step> stopped <date> <file> awaiting answer`.
 - **Summary in the question:** put the 3–5 line summary in the question text itself; the question dialog can
   hide what was printed before it.
 
-- **continue**: log `<step> done`, go on.
+- **continue**: log `<step> done <date> <file> <what happened>`, go on.
 - **change**: apply the correction, log `<step> changed … <reason>`, re-run the step, stop again. A change at
   verify or review that needs code is a loop to `build` (above).
 - **stop here**: log `<step> stopped <date> <file>` and end.
@@ -120,6 +121,19 @@ Every step and every worker ends with one verdict plus the evidence it rests on:
 **Evidence rules** (no layer can loosen them): a pass needs the command and its output; a command cut off by a
 timeout has not passed; a failure is not "pre-existing" until the same command on the base shows it; a source
 you could not reach is "not checked", never "0" or "none".
+
+### Step report
+
+Every step ends by printing a step report, before its next ask or the next step:
+
+1. A short paragraph in plain words: what the step did and why it matters, so a person following the run
+   understands it without opening files.
+2. The verdict and the evidence it rests on.
+3. The files the step wrote, by absolute path.
+4. What comes next.
+
+An ask inside a step opens with one line on where the step is. At an active stop, the stop's file and summary
+are the report. Workers write result files; the step that called them reports.
 
 ## Layers
 

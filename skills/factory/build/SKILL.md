@@ -6,7 +6,8 @@ description: Use before implementing an approved plan.md (tests first, red and g
 # build
 
 Implements `plan.md`. Writes `impl/` in the task folder and never commits, pushes or opens a PR. Contracts:
-[../../../contracts/README.md](../../../contracts/README.md).
+[../../../contracts/README.md](../../../contracts/README.md). `ft` means `bash <plugin root>/contracts/factory-task`; the plugin root is three directories above this skill's
+base directory.
 
 **Layers:** resolve them first ([resolving layers](../../../contracts/README.md#resolving-layers)).
 
@@ -58,9 +59,9 @@ The result is a verdict: `success`, `flawed` (re-dispatch with the failing evide
 - `impl/red<N>.log`, `impl/green<N>.log`, base-run logs, `impl/prod.patch`.
 - `impl/status.md`: changes (one line per file), deviations from the plan, evidence (a log per claim), adjacent
   problems found and not fixed.
-- Log `build done <date> impl/status.md`; on a loop,
-  `build done <date> impl/status.md round <N> ← <review|verify>: <reason>`. Blocked:
-  `build stopped <date> impl/status.md <reason>`. Build has no stop of its own.
+- Log `ft log <folder> build done impl/status.md <what was built>`; on a loop,
+  `ft log <folder> build done impl/status.md round <N> ← <review|verify>: <reason>`. Blocked:
+  `ft log <folder> build stopped impl/status.md <reason>`. Build has no stop of its own. Then print the [step report](../../../contracts/README.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 
 ## Override points
 
