@@ -18,7 +18,7 @@ before routing.
 ## 1. Route by type
 
 Take the type from `ticket.md`. Absent or unclear: ask the user (bug, feature or improvement). No answer: log
-`understand stopped <date> ticket.md type unknown` and end.
+`ft log <folder> understand stopped ticket.md type unknown` and end.
 
 ## 2. Bug
 
@@ -49,9 +49,11 @@ If the root cause or the spec changed the size or risk the tier assumed, say so 
 
 ## Done
 
-Log `understand stopped <date> <combined.md|spec.md> awaiting answer` when the tier has an understand stop,
-otherwise `understand done <date> <combined.md|spec.md>`. When `debugging` or `spec`
-stopped: log `understand stopped <date> <its file> <reason>`.
+Log `ft log <folder> understand stopped <combined.md|spec.md> awaiting answer` when the tier has an understand stop,
+otherwise `ft log <folder> understand done <combined.md|spec.md> <what was found or decided>`. When `debugging` or `spec`
+stopped: log `ft log <folder> understand stopped <its file> <reason>`.
+
+Then print the [step report](../../../contracts/README.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next). The verdict is part of it.
 
 ## Override points
 

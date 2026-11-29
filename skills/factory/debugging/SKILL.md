@@ -92,8 +92,8 @@ same way.
 - Open questions and who can answer them.
 - Links to each `findings.md`.
 
-Log `ft log <folder> debugging done combined.md`. No root cause found: log
-`debugging stopped <date> combined.md no root cause`, with the open questions in `combined.md`; `understand`
+Log `ft log <folder> debugging done combined.md <root cause in one line>`. Then print the [step report](../../../contracts/README.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next). No root cause found: log
+`ft log <folder> debugging stopped combined.md no root cause`, with the open questions in `combined.md`; `understand`
 asks the user how to go on.
 
 ## Mistakes to avoid

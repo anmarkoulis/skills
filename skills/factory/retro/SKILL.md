@@ -7,10 +7,12 @@ description: Use as the last step of anmarkoulis:ship, also when the work stoppe
 
 Turns a task folder into `retro.md` and `skill-fixes.md`, and into edits only with approval. It never edits a
 skill, agent or check on its own. Contracts: [../../../contracts/README.md](../../../contracts/README.md).
+`ft` means `bash <plugin root>/contracts/factory-task`; the plugin root is three directories above this skill's
+base directory.
 
 **Layers:** resolve them first ([resolving layers](../../../contracts/README.md#resolving-layers)).
 
-Depth by tier: T0 only when something caused friction (otherwise log `retro skipped <date> - T0, no friction`);
+Depth by tier: T0 only when something caused friction (otherwise log `ft log <folder> retro skipped - T0, no friction`);
 T1 short; T2 full, with checks proposed.
 
 ## 1. Read the folder
@@ -68,8 +70,8 @@ Do not commit, push or change anything outside the task folder and the approved 
 
 ## Done
 
-Log `retro done <date> retro.md`, or `retro stopped <date> skill-fixes.md awaiting approval` when the user
-stopped before answering.
+Log `ft log <folder> retro done retro.md <lessons in one line>`, or `ft log <folder> retro stopped skill-fixes.md awaiting approval` when the user
+stopped before answering. Then print the [step report](../../../contracts/README.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 
 ## Override points
 

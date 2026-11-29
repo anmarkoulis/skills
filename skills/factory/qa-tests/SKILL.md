@@ -53,8 +53,8 @@ about the change rather than setup, run the rest of the batch. Save each command
 - **Verdict** (the contract's): `success`, `flawed`, or `success` with `not applicable: <reason>`; a missing
   prerequisite is `blocked`. With the evidence it rests on.
 
-A pass needs the command and its output. Log `ft log <folder> qa-tests done verify/qa.md`; not applicable:
-`qa-tests skipped <date> verify/qa.md <reason>`.
+A pass needs the command and its output. Log `ft log <folder> qa-tests done verify/qa.md <scenarios run, verdict>`; not applicable:
+`ft log <folder> qa-tests skipped verify/qa.md <reason>`. Then print the [step report](../../../contracts/README.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 
 ## Override points
 

@@ -56,9 +56,10 @@ case "$cmd" in
     [ -f "$folder/status.md" ] || die "no status.md in $folder (run: factory-task path SLUG)"
     [[ $step =~ ^[a-z][a-z0-9-]*$ ]] || die "step must be a lowercase name: $step"
     case "$state" in
-      done|stopped|changed) ;;
+      stopped|changed) ;;
+      done) [[ $reason =~ [^[:space:]] ]] || die "done needs a reason: what happened, in one line" ;;
       loop) [[ $reason == "→build "* ]] || die "loop needs a reason starting with '→build '" ;;
-      skipped) [ -n "$reason" ] || die "skipped needs a reason" ;;
+      skipped) [[ $reason =~ [^[:space:]] ]] || die "skipped needs a reason" ;;
       *) die "state must be done|stopped|changed|loop|skipped: $state" ;;
     esac
     [ -n "$file" ] || die "file must not be empty"
