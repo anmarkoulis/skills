@@ -15,11 +15,8 @@ is three directories above this skill's base directory.
 
 1. **New run or resume?** If the user names a task folder, or `.factory/*/status.md` (or the layer's task
    folder location) holds one whose slug matches the request, resume it (below). Otherwise start at intake.
-2. **Layers.** Read the three lines and order their prefixes core < user < repo < local
-   ([layers](../../../contracts/README.md#layers)): the first `factory personal layers:` line in `~/.claude/CLAUDE.md`
-   (user), the first `factory layers:` line in `AGENTS.md`, else `CLAUDE.md`, at the repo root (repo), and the
-   first `factory personal layers:` line in `CLAUDE.local.md` at the repo root (local). No line: core only. Once
-   the task folder exists, log
+2. **Layers.** Read the layer lines as [layers](../../../contracts/README.md#layers) says. Once the task
+   folder exists, log
    `ft log <folder> ship done status.md "layers: <prefix> (<level>) < … or none (from <file>; …)"`, for example
    `layers: am (user) < sk (repo) (from ~/.claude/CLAUDE.md; AGENTS.md)`.
    Then resolve ship's own points ([resolving layers](../../../contracts/README.md#resolving-layers)).
