@@ -1,3 +1,9 @@
+## [0.17.0](https://github.com/anmarkoulis/skills/compare/v0.16.2...v0.17.0) (2026-11-30)
+
+### Features
+
+* print a step report after every factory step ([#94](https://github.com/anmarkoulis/skills/issues/94)) ([4fbe305](https://github.com/anmarkoulis/skills/commit/4fbe305100c811f6ab4c3e9b8326671e4663d289)), closes [#93](https://github.com/anmarkoulis/skills/issues/93)
+
 ## [0.16.2](https://github.com/anmarkoulis/skills/compare/v0.16.1...v0.16.2) (2026-11-26)
 
 ### Bug Fixes
