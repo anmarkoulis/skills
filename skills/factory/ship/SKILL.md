@@ -29,8 +29,9 @@ is three directories above this skill's base directory.
 
 ## Running a step
 
-1. **Run the core step:** invoke `anmarkoulis:<step>` with the Skill tool and give it the task folder's absolute
-   path, the tier and the `layers:` line. The step resolves and applies its own variants, and hands the line to
+1. **Run the core step:** log its [call line](../../../contracts/README.md#callslog)
+   (`ft call <folder> <step> skill anmarkoulis:<step> -`), then invoke `anmarkoulis:<step>` with the Skill tool
+   and give it the task folder's absolute path, the tier and the `layers:` line. The step resolves and applies its own variants, and hands the line to
    any skill it calls ([resolving layers](../../../contracts/README.md#resolving-layers)).
    If `anmarkoulis:<step>` is not in the session's skills but `<plugin root>/skills/factory/<step>/SKILL.md`
    exists, follow that file as the step and log
@@ -59,7 +60,8 @@ that path from then on.
 | 9 | finalize | `anmarkoulis:finalize` | `pr-body.md`, PR url |
 | 10 | retro | `anmarkoulis:retro` | `retro.md`, `skill-fixes.md` |
 
-- A step whose skill is not installed is logged `ft log <folder> <step> skipped - <skill> not available` and the run
+- A step whose skill is not installed is logged `ft log <folder> <step> skipped - <skill> not available` and
+  `ft call <folder> <step> skill <skill> - skipped: not available`, and the run
   continues; the next step works from what exists. Never improvise a missing step's procedure.
 - **Re-tier** after understand when the root cause or the spec changes the size or risk: run `anmarkoulis:tier`
   again before plan.

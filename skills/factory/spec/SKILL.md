@@ -52,7 +52,7 @@ With `superpowers:brainstorming` when installed, fed the grill's result; skip it
 # Spec: <title>
 Problem: <who hits what, today>.
 Goal: <one sentence>.
-Behaviour: <numbered rules, each testable>.
+Behaviour: <numbered rules, each testable; a command or report that prints values names each value's unit and shows its exact output>.
 Out of scope: <what was decided against>.
 Acceptance: <the checks that prove it, one per rule>.
 Open questions: none (see spec-questions.md).
