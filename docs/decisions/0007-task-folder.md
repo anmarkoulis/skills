@@ -19,6 +19,7 @@ user is intrusive.
 - If a worktree is created, the folder is created in it (amended by [ADR 13](0013-task-folders-move-home.md)).
 - Progress is logged in `status.md`, one line per event:
   `<step> done|stopped|changed|loop|skipped <YYYY-MM-DD> <file> [<reason>]`.
+  The date is now a UTC time, with optional cost and tokens: [ADR 16](0016-time-and-cost-per-line.md).
 
 ## Consequences
 

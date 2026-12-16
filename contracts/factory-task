@@ -7,13 +7,22 @@
 #       .gitignore ("*"), so the folder stays out of `git status` without touching any
 #       tracked file. The folder lives in the working tree, not under .git/, because
 #       Claude Code denies agent writes there.
-#   factory-task log FOLDER STEP STATE FILE [REASON...]
-#       Append one status.md line: <step> <state> <YYYY-MM-DD> <file> [<reason>].
+#   factory-task log [--cost USD] [--tokens N] FOLDER STEP STATE FILE [REASON...]
+#       Append one status.md line: <step> <state> <YYYY-MM-DDTHH:MM:SSZ> <file>
+#       [cost=$<usd>] [tokens=<n>] [<reason>]. The time is written here, in UTC.
 #   factory-task last FOLDER
 #       Print the last status.md line (empty when there is none). Resume keys on it.
 #   factory-task rounds FOLDER
 #       Print the number of `build done` lines since the last `plan done` (0 when none).
 #       ship compares it with the loop cap.
+#   factory-task durations FOLDER
+#       One row per step name, in first-seen order: the summed seconds between its lines'
+#       times, and how many of its lines could not be timed (the first line, a line after a
+#       date-only one, a date-only line itself, or a time earlier than the line before).
+#       Then a total row.
+#   factory-task cost FOLDER
+#       One row per step name: summed cost=$ and tokens=, then a total row. A value with no
+#       line carrying it prints "not checked", never 0.
 #   factory-task move SLUG FROM TO [BASE]
 #       Move FROM/BASE/SLUG to TO/BASE/SLUG (FROM and TO are checkout roots), then check that
 #       status.md's last line arrived. Refuses a missing source, a source without status.md or with
@@ -51,9 +60,21 @@ case "$cmd" in
     (cd "$base/$slug" && pwd)
     ;;
   log)
-    [ $# -ge 4 ] || die "usage: factory-task log FOLDER STEP STATE FILE [REASON...]"
+    usage="usage: factory-task log [--cost USD] [--tokens N] FOLDER STEP STATE FILE [REASON...]"
+    cost='' tokens=''
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --cost) [ $# -ge 2 ] && [ -n "$2" ] || die "$usage"; cost=$2; shift 2 ;;
+        --tokens) [ $# -ge 2 ] && [ -n "$2" ] || die "$usage"; tokens=$2; shift 2 ;;
+        --*) die "unknown option: $1" ;;
+        *) break ;;
+      esac
+    done
+    [ $# -ge 4 ] || die "$usage"
     folder=$1 step=$2 state=$3 file=$4; shift 4; reason="$*"
     [ -f "$folder/status.md" ] || die "no status.md in $folder (run: factory-task path SLUG)"
+    [ -z "$cost" ] || [[ $cost =~ ^[0-9]+(\.[0-9]{1,4})?$ ]] || die "cost must be digits with up to 4 decimals: $cost"
+    [ -z "$tokens" ] || [[ $tokens =~ ^[0-9]+[km]?$ ]] || die "tokens must be digits with an optional k or m: $tokens"
     [[ $step =~ ^[a-z][a-z0-9-]*$ ]] || die "step must be a lowercase name: $step"
     case "$state" in
       stopped|changed) ;;
@@ -64,11 +85,16 @@ case "$cmd" in
     esac
     [ -n "$file" ] || die "file must not be empty"
     [[ $file != *[[:space:]]* ]] || die "file must not contain whitespace: $file"
-    # The script writes the date itself, so a date here is always a caller mistake.
-    [[ ! $file =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || die "file looks like a date; the script adds the date: $file"
+    # The script writes the date and time itself, so one here is always a caller mistake.
+    [[ ! $file =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}(:[0-9]{2})?Z)?$ ]] || die "file looks like a date or time; the script adds the time: $file"
     # A newline would let one call write a second, forged line that resume then trusts.
     case "$reason" in *$'\n'*|*$'\r'*) die "reason must be one line" ;; esac
-    line="$step $state $(date +%F) $file${reason:+ $reason}"
+    # A reason that starts like a field would be summed by `cost`; fields come only from the flags.
+    case "$reason" in cost=*|tokens=*) die "reason must not start with cost= or tokens=; use --cost or --tokens" ;; esac
+    fields=
+    [ -z "$cost" ] || fields="$fields cost=\$$cost"
+    [ -z "$tokens" ] || fields="$fields tokens=$tokens"
+    line="$step $state $(date -u +%FT%TZ) $file${fields}${reason:+ $reason}"
     printf '%s\n' "$line" >> "$folder/status.md"
     printf '%s\n' "$line"
     ;;
@@ -81,6 +107,53 @@ case "$cmd" in
     [ $# -eq 1 ] || die "usage: factory-task rounds FOLDER"
     [ -f "$1/status.md" ] || die "no status.md in $1"
     awk '/^plan done /{n=0} /^build done /{n++} END{print n+0}' "$1/status.md"
+    ;;
+  durations|cost)
+    [ $# -eq 1 ] || die "usage: factory-task $cmd FOLDER"
+    [ -f "$1/status.md" ] || die "no status.md in $1"
+    # One row per step in first-seen order, then a total row (key T). durations: a = seconds since the
+    # previous line, b = untimed lines. cost: a = cost=, b = tokens=, each "not checked" when no line had it.
+    # Seconds via days-from-civil (Howard Hinnant), so no `date -d`; HH:MMZ lines read as :00.
+    awk -v mode="$cmd" '
+      function days(y, m, d,   era, yoe, doy) {
+        y -= (m <= 2); era = int(y / 400); yoe = y - era * 400
+        doy = int((153 * (m + (m > 2 ? -3 : 9)) + 2) / 5) + d - 1
+        return era * 146097 + yoe * 365 + int(yoe / 4) - int(yoe / 100) + doy - 719468
+      }
+      function seconds(t) {
+        return days(substr(t,1,4)+0, substr(t,6,2)+0, substr(t,9,2)+0) * 86400 \
+          + substr(t,12,2) * 3600 + substr(t,15,2) * 60 + (length(t) == 20 ? substr(t,18,2) : 0)
+      }
+      function add(arr, has, k, v) { arr[k] += v; has[k] = 1; arr[T] += v; has[T] = 1 }
+      function cell(arr, has, k, money,   x) {
+        if (mode == "durations") return sprintf("%d", arr[k])
+        if (!has[k]) return "not checked"
+        if (!money) return sprintf("%d", arr[k])
+        x = sprintf("%.4f", arr[k]); sub(/0+$/, "", x); sub(/\.$/, "", x)
+        return x
+      }
+      BEGIN { T = SUBSEP }
+      NF == 0 { next }
+      {
+        if (!($1 in seen)) { seen[$1] = 1; order[++n] = $1 }
+        if (mode == "cost") {
+          i = 5
+          if ($i ~ /^cost=\$/) { add(a, ha, $1, substr($i, 7)); i++ }
+          if ($i ~ /^tokens=/) add(b, hb, $1, (substr($i, 8) + 0) * ($i ~ /k$/ ? 1000 : $i ~ /m$/ ? 1000000 : 1))
+        } else if ($3 ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9](:[0-9][0-9])?Z$/) {
+          cur = seconds($3)
+          # a clock that went backwards is untimed, never a negative duration
+          if (prev == "" || cur < prev) add(b, hb, $1, 1); else add(a, ha, $1, cur - prev)
+          prev = cur
+        } else { add(b, hb, $1, 1); prev = "" }
+      }
+      END {
+        print (mode == "cost" ? "step cost_usd tokens" : "step seconds untimed_lines")
+        order[++n] = T
+        for (i = 1; i <= n; i++)
+          print (order[i] == T ? "total" : order[i]), cell(a, ha, order[i], 1), cell(b, hb, order[i], 0)
+      }
+    ' "$1/status.md"
     ;;
   move)
     [ $# -ge 3 ] && [ $# -le 4 ] || die "usage: factory-task move SLUG FROM TO [BASE]"
@@ -99,5 +172,5 @@ case "$cmd" in
     [ -f "$dst/status.md" ] && [ "$(last_line "$dst")" = "$want" ] || die "moved, but $dst/status.md does not end with: $want"
     (cd "$dst" && pwd)
     ;;
-  *) die "usage: factory-task [-C DIR] path SLUG [BASE] | log FOLDER STEP STATE FILE [REASON...] | last FOLDER | rounds FOLDER | move SLUG FROM TO [BASE]" ;;
+  *) die "usage: factory-task [-C DIR] path SLUG [BASE] | log [--cost USD] [--tokens N] FOLDER STEP STATE FILE [REASON...] | last FOLDER | rounds FOLDER | durations FOLDER | cost FOLDER | move SLUG FROM TO [BASE]" ;;
 esac

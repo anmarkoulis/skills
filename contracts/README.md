@@ -44,26 +44,39 @@ bash <this folder>/factory-task move <slug> <from root> <to root> [<base>]
 ## status.md
 
 ```
-<step> done|stopped|changed|loop|skipped <YYYY-MM-DD> <file> [<reason>]
+<step> done|stopped|changed|loop|skipped <YYYY-MM-DDTHH:MM:SSZ> <file> [cost=$<usd>] [tokens=<n>] [<reason>]
 ```
 
-Write lines only through the script. It checks the step name, the state, a file without whitespace, a one-line
-reason, the reason a `done` or `skipped` needs and the `→build` a `loop` starts with; the rest of the rules below are conventions:
+Write lines only through the script. It writes the UTC time (`date -u +%FT%TZ`), so the time is never typed by the
+caller, and checks the step name, the state, a file without whitespace, a one-line reason, the reason a `done` or
+`skipped` needs, the `→build` a `loop` starts with and a reason that does not start with `cost=` or `tokens=`; the
+rest of the rules below are conventions. `--cost` (digits, up to 4 decimals) and `--tokens` (digits with an
+optional `k` or `m`) sit between the file and the reason, each only when given and never empty:
 
 ```
-bash <this folder>/factory-task log <folder> <step> <state> <file> [<reason>]
+bash <this folder>/factory-task log [--cost <usd>] [--tokens <n>] <folder> <step> <state> <file> [<reason>]
 bash <this folder>/factory-task last <folder>
 bash <this folder>/factory-task rounds <folder>
+bash <this folder>/factory-task durations <folder>
+bash <this folder>/factory-task cost <folder>
 ```
 
 - The **last line** decides where a run resumes. Never infer progress from which files exist.
 - `<file>` is relative to the task folder, or absolute when it lives elsewhere (a review output).
+- `durations` prints one row per step name, in first-seen order: `seconds`, the summed time between its lines
+  (a line's duration is its time minus the previous line's), and `untimed_lines`, how many of its lines could not
+  be timed: the first line, a line after a date-only one, a date-only line itself, or a time earlier than the line
+  before. A total row follows.
+- `cost` prints one row per step name: `cost_usd`, its summed `cost=` in US dollars, and `tokens`, its summed
+  `tokens=` as a plain count (`81k` → `81000`). A total row follows. A value no line of that step carried shows `not checked`, never `0`.
+- Old date-only lines still work with `last`, `rounds` and `move`, and `durations` counts them in `untimed_lines`
+  ([ADR 16](../docs/decisions/0016-time-and-cost-per-line.md)).
 - `done` and `skipped` need a reason. The reason of a `done` is its one-line what-happened.
-  A loop is `<review|verify> loop <date> <file> →build <reason>`, followed by
-  `build done <date> impl/status.md round <N> ← <review|verify>: <reason>`, where N is the number of earlier
+  A loop is `<review|verify> loop <time> <file> →build <reason>`, followed by
+  `build done <time> impl/status.md round <N> ← <review|verify>: <reason>`, where N is the number of earlier
   `build done` lines plus 1.
-- Facts that are not step events use step `ship`: `ship done <date> status.md layers: me (user) < acme, shop (repo) (from ~/.claude/CLAUDE.md; AGENTS.md)`,
-  `ship done <date> status.md fallback: <what> → <what>`, `ship done <date> status.md loosened: <rule> because <reason>`.
+- Facts that are not step events use step `ship`: `ship done <time> status.md layers: me (user) < acme, shop (repo) (from ~/.claude/CLAUDE.md; AGENTS.md)`,
+  `ship done <time> status.md fallback: <what> → <what>`, `ship done <time> status.md loosened: <rule> because <reason>`.
 
 ### Loop cap
 
@@ -71,25 +84,25 @@ A loop never starts build unchecked ([ADR 10](../docs/decisions/0010-loop-cap.md
 
 - **Rounds** are the `build done` lines since the last `plan done`: `factory-task rounds <folder>`. A new plan
   starts a fresh count.
-- **The cap** is the N of the last `ship done <date> status.md loop cap raised to <N>` since the last
+- **The cap** is the N of the last `ship done <time> status.md loop cap raised to <N>` since the last
   `plan done`, else `ship`'s **max build rounds**.
 - **At the cap.** When a `<review|verify|finalize> loop` is the last line and rounds ≥ cap, `ship` does not run
-  build. It logs `ship stopped <date> status.md loop cap <N> reached`.
+  build. It logs `ship stopped <time> status.md loop cap <N> reached`.
 - **Repeated finding.** Before acting on a loop, `ship` compares its file's findings (`file:line` and reason)
   with the previous loop's file. When a finding that a round claimed to fix is back, it logs
-  `ship stopped <date> status.md repeat finding <file:line>`, whatever the count.
+  `ship stopped <time> status.md repeat finding <file:line>`, whatever the count.
 - **The stop** shows one line per round: what that round's `build done` reason fixed, and what the next loop
   sent back, with repeats marked. Then it asks one question:
-  - **one more round**: log `ship done <date> status.md loop cap raised to <N+1>`, N being the current cap,
+  - **one more round**: log `ship done <time> status.md loop cap raised to <N+1>`, N being the current cap,
     then build. A raise logged after a loop line settles both checks for that loop;
   - **back to plan**: the plan is wrong; re-run `plan` (its `plan done` resets the count);
   - **back to understand**: the problem is misunderstood; re-run `understand`, then `plan`;
-  - **stop here**: log `ship stopped <date> status.md loop cap <N>: stopped by user`, then run `retro`.
+  - **stop here**: log `ship stopped <time> status.md loop cap <N>: stopped by user`, then run `retro`.
 
 ## Stops
 
 At a stop, put the file in front of the user, then ask one question: **continue / change / stop here**. Before
-asking, log `<step> stopped <date> <file> awaiting answer`.
+asking, log `<step> stopped <time> <file> awaiting answer`.
 
 - **Show the content:** print the file in full when it is short, else the sections the question is about. A
   path alone is not showing it.
@@ -98,10 +111,10 @@ asking, log `<step> stopped <date> <file> awaiting answer`.
 - **Summary in the question:** put the 3–5 line summary in the question text itself; the question dialog can
   hide what was printed before it.
 
-- **continue**: log `<step> done <date> <file> <what happened>`, go on.
+- **continue**: log `<step> done <time> <file> <what happened>`, go on.
 - **change**: apply the correction, log `<step> changed … <reason>`, re-run the step, stop again. A change at
   verify or review that needs code is a loop to `build` (above).
-- **stop here**: log `<step> stopped <date> <file>` and end.
+- **stop here**: log `<step> stopped <time> <file>` and end.
 
 Which stops are active is decided by the tier (`ship`'s stop table). Asks inside a step (which ticket, worktree
 or inline, execution method unless this round's plan stop already got it, every tracker write, commit and push)

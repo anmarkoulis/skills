@@ -37,6 +37,9 @@ About one page, fixed sections in this order; every line actionable or reusable:
 - `## Promote`: what should become a skill edit, an agent or a check, each `proposed`, `applied <date>` or
   `declined`.
 
+Include the run's time and spend: paste the output of `ft durations <folder>` and `ft cost <folder>` into
+`retro.md`.
+
 ## 3. Write `skill-fixes.md`
 
 Three tables; write "none" under an empty one:
