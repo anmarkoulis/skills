@@ -1,3 +1,9 @@
+## [0.19.0](https://github.com/anmarkoulis/skills/compare/v0.18.0...v0.19.0) (2026-12-16)
+
+### Features
+
+* log skill, variant and agent calls in calls.log ([#110](https://github.com/anmarkoulis/skills/issues/110)) ([8658878](https://github.com/anmarkoulis/skills/commit/8658878500ac8f8030bb464251cebe239c386878)), closes [#108](https://github.com/anmarkoulis/skills/issues/108), references [#98](https://github.com/anmarkoulis/skills/issues/98)
+
 ## [0.18.0](https://github.com/anmarkoulis/skills/compare/v0.17.0...v0.18.0) (2026-12-16)
 
 ### Features
