@@ -30,6 +30,7 @@ bash <this folder>/factory-task move <slug> <from root> <to root> [<base>]
 | File | Written by | Content |
 |---|---|---|
 | `status.md` | every step | one line per event (below) |
+| `calls.log` | `ship`, every skill with layers, `delegate`, any step that calls or skips a call | one line per call (below) |
 | `context.md` | intake | summary, related items, prior work; mismatch flags at the top |
 | `ticket.md`, `raw/` | intake via `tracker` | ticket summary; untouched tool output |
 | `decisions.md` | intake, later steps | decided / rejected / confidence with the named missing piece |
@@ -74,7 +75,8 @@ bash <this folder>/factory-task cost <folder>
 - `done` and `skipped` need a reason. The reason of a `done` is its one-line what-happened.
   A loop is `<review|verify> loop <time> <file> →build <reason>`, followed by
   `build done <time> impl/status.md round <N> ← <review|verify>: <reason>`, where N is the number of earlier
-  `build done` lines plus 1.
+  `build done` lines plus 1. A change the user asks for after build and before review is a loop too:
+  `review loop <time> <file> →build user: <change>`; it counts toward the cap like any other round.
 - Facts that are not step events use step `ship`: `ship done <time> status.md layers: me (user) < acme, shop (repo) (from ~/.claude/CLAUDE.md; AGENTS.md)`,
   `ship done <time> status.md fallback: <what> → <what>`, `ship done <time> status.md loosened: <rule> because <reason>`.
 
@@ -98,6 +100,41 @@ A loop never starts build unchecked ([ADR 10](../docs/decisions/0010-loop-cap.md
   - **back to plan**: the plan is wrong; re-run `plan` (its `plan done` resets the count);
   - **back to understand**: the problem is misunderstood; re-run `understand`, then `plan`;
   - **stop here**: log `ship stopped <time> status.md loop cap <N>: stopped by user`, then run `retro`.
+
+## calls.log
+
+What each step called: the variants it applied, the skills it ran, the methods it picked and the workers it
+dispatched ([ADR 17](../docs/decisions/0017-calls-log.md)). A separate file, so resume never keys on it.
+
+```
+<step> variant|skill|method|agent <YYYY-MM-DDTHH:MM:SSZ> <name> <file> [model=<m>] [<reason>]
+```
+
+```
+bash <this folder>/factory-task call [--model <m>] <folder> <step> <kind> <name> <file> [<reason>]
+bash <this folder>/factory-task calls --check <folder>
+```
+
+- The script writes the UTC time, as `log` does, and checks the step, the kind, a one-word name, the file as for
+  `log`, and a one-line reason. `<file>` is `-` when the call left none. An `agent` line needs `--model`.
+- `key=value` fields sit between the file and the reason and come only from flags; `model=` is the one written
+  today, and `source=` is kept for a later hook writer.
+- A call that would have run but did not is logged with a reason starting `skipped: `
+  (`verify skill <time> anmarkoulis:manual-test - skipped: no running app`).
+- **Who logs.** `ship`: `<step> skill anmarkoulis:<step>` before each step it runs (`simplify skill simplify`), and
+  a step it skips. Every skill with layers: one `variant` line per variant it applied, `<step>` being its own name
+  ([resolving layers](#resolving-layers)). `delegate`: one `agent` line per worker, with its result file and its model (the one passed, else the
+  agent's own, else the session's), or `method inline`. Any other step: each skill it calls, each method it picks (a debugging method, a build
+  method), and each call it skips, with the reason.
+- Only inside a task folder. A run without `calls.log` (older runs) still resumes and reports.
+- `calls --check` compares what status.md says ran with what calls.log holds, and prints one line per gap, then
+  exits 1; with none it prints `calls: all logged` and exits 0:
+  - `not logged: variant <name> (<skill> ran)`: a variant on the last `ship … resolution:` line whose skill ran
+    (a status.md step, or a call line's step or name) has no `variant` line. No `resolution:` line prints
+    `not checked: variants (no resolution: line in status.md)`.
+  - `not logged: step <step>`: a status.md step other than `ship` that no call line has as its step or its name
+    (`<step>` or `anmarkoulis:<step>`).
+  - `not logged: agent result <file> (<name>)`: an `agent` line, not skipped, whose file is `-` or missing.
 
 ## Stops
 
@@ -181,7 +218,8 @@ Every skill whose **Override points** table has a point resolves its own layers 
    read the three lines above yourself. No line found: say "layers: none" in one line and skip to the skill's first
    step. A skill this session already resolved for the same list reuses that result.
 2. **The variants.** For each prefix, lowest first, invoke `<prefix>-<skill>` if it exists, and collect its
-   Overrides table and the sections its cells point to. Merge them by the rule below.
+   Overrides table and the sections its cells point to. Merge them by the rule below. Inside a task folder, log
+   each one: `factory-task call <folder> <skill> variant <prefix>-<skill> -`.
 3. **Pass it on.** When you call another skill, hand it the `layers:` line; it resolves its own variants. A
    worker never resolves: put the overrides its work depends on in its brief.
 4. **Say what applied.** Inside `ship`, its `resolution:` line covers it. Otherwise say it in one line of the

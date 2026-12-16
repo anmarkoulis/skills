@@ -51,6 +51,10 @@ Dropping to level 2 means adding the procedure the specialist carried to the bri
 tools fails the same way. Log every fallback: `ft log <folder> ship done status.md fallback: <role> <from> → <to>`.
 Never tell the caller the work cannot be done because an agent is missing.
 
+Log the pick as [calls.log](../../../contracts/README.md#callslog) says, `<step>` being the caller's step:
+`ft call --model <model> <folder> <step> agent <agent or generic> <result file>`, or inline
+`ft call <folder> <step> method inline <result file>`.
+
 ## 2. Offer the choice; do not block
 
 When the work is large enough that its raw output would crowd the session, say so in one line and offer a worker

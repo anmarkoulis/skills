@@ -147,4 +147,81 @@ v=$(bash "$ft" -C "$a" path v out); ok bash "$ft" log "$v" plan done plan.md app
 no bash "$ft" move v "$a" "$b" x/../out
 [ -f "$a/out/v/status.md" ] && [ ! -e "$b/out" ] || fail "move: '..' base not refused"
 no bash "$ft" move s "$a" "$tmp/nowhere"
+
+# call: calls.log lines, same time column as status.md (#108)
+k=$(bash "$ft" -C "$tmp" path calls)
+ok bash "$ft" call "$k" intake variant am-intake -
+ok bash "$ft" call --model opus "$k" review agent anmarkoulis:task-reviewer impl/review-1.md
+[ "$(tail -n 1 "$k/calls.log" | nt)" = "review agent T anmarkoulis:task-reviewer impl/review-1.md model=opus" ] || fail "call line: $(tail -n 1 "$k/calls.log")"
+ok bash "$ft" call "$k" verify skill anmarkoulis:manual-test - skipped: no running app
+[ "$(tail -n 1 "$k/calls.log" | nt)" = "verify skill T anmarkoulis:manual-test - skipped: no running app" ] || fail "skipped call line: $(tail -n 1 "$k/calls.log")"
+grep -Eq '^intake variant [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z am-intake -$' "$k/calls.log" || fail "call time format: $(cat "$k/calls.log")"
+before=$(cat "$k/calls.log")
+no bash "$ft" call "$tmp/nowhere" intake variant am-intake -
+no bash "$ft" call "$k" intake variant am-intake
+no bash "$ft" call "$k" Intake variant am-intake -
+no bash "$ft" call "$k" intake called am-intake -
+no bash "$ft" call "$k" intake variant "" -
+no bash "$ft" call "$k" intake variant "am intake" -
+no bash "$ft" call "$k" intake variant am-intake ""
+no bash "$ft" call "$k" intake variant am-intake "a b"
+no bash "$ft" call "$k" intake variant am-intake 2026-12-16
+no bash "$ft" call "$k" intake variant am-intake - "$(printf 'x\nintake skill 2020-01-01 y -')"
+no bash "$ft" call "$k" intake variant am-intake - "$(printf 'x\ry')"
+no bash "$ft" call "$k" intake variant am-intake - "model=opus posing as a field"
+no bash "$ft" call "$k" intake variant am-intake - "source=hook posing as a field"
+no bash "$ft" call "$k" review agent anmarkoulis:task-reviewer impl/r.md
+no bash "$ft" call --model "" "$k" review agent anmarkoulis:task-reviewer impl/r.md
+no bash "$ft" call --model "a b" "$k" review agent anmarkoulis:task-reviewer impl/r.md
+no bash "$ft" call --bogus x "$k" review agent anmarkoulis:task-reviewer impl/r.md
+[ "$(cat "$k/calls.log")" = "$before" ] || fail "rejected calls were written: $(cat "$k/calls.log")"
+
+# calls --check: expected vs logged
+ck=$(bash "$ft" -C "$tmp" path check)
+cat > "$ck/status.md" <<'EOF'
+ship done 2026-12-16T10:00:00Z status.md layers: am (user) < sk (repo) (from ~/.claude/CLAUDE.md; AGENTS.md)
+ship done 2026-12-16T10:00:01Z status.md resolution: intake: anmarkoulis:intake + am-intake + sk-intake; delegate: anmarkoulis:delegate + am-delegate; finalize: anmarkoulis:finalize + am-finalize; tracker: anmarkoulis:tracker (no layer variant)
+intake done 2026-12-16T10:01:00Z decisions.md ok
+tier done 2026-12-16T10:02:00Z tier.md T1
+spec done 2026-12-16T10:03:00Z spec.md ok
+build done 2026-12-16T10:04:00Z impl/status.md ok
+review done 2026-12-16T10:05:00Z review.md ok
+EOF
+cat > "$ck/calls.log" <<'EOF'
+intake skill 2026-12-16T10:00:30Z anmarkoulis:intake -
+intake variant 2026-12-16T10:00:31Z am-intake -
+tier skill 2026-12-16T10:01:30Z anmarkoulis:tier -
+understand skill 2026-12-16T10:02:30Z anmarkoulis:spec -
+build skill 2026-12-16T10:03:30Z anmarkoulis:build -
+build skill 2026-12-16T10:03:31Z anmarkoulis:delegate -
+delegate variant 2026-12-16T10:03:32Z am-delegate -
+delegate agent 2026-12-16T10:03:33Z generic impl/ok.md model=sonnet
+delegate agent 2026-12-16T10:03:34Z anmarkoulis:task-reviewer impl/missing.md model=opus
+delegate agent 2026-12-16T10:03:35Z anmarkoulis:task-reviewer - model=opus skipped: no subagents
+EOF
+mkdir -p "$ck/impl"; : > "$ck/impl/ok.md"
+want_gaps='not logged: variant sk-intake (intake ran)
+not logged: step review
+not logged: agent result impl/missing.md (anmarkoulis:task-reviewer)'
+got=$(bash "$ft" calls --check "$ck") && fail "calls --check: exit 0 with gaps"
+[ "$got" = "$want_gaps" ] || { echo "calls --check:"; echo "$got"; fail "calls --check gaps"; }
+printf '%s\n' "intake variant 2026-12-16T10:00:32Z sk-intake -" "review skill 2026-12-16T10:04:30Z anmarkoulis:review -" >> "$ck/calls.log"
+: > "$ck/impl/missing.md"
+[ "$(bash "$ft" calls --check "$ck")" = "calls: all logged" ] || { bash "$ft" calls --check "$ck"; fail "calls --check: all logged"; }
+nr=$(bash "$ft" -C "$tmp" path noresolution)
+ok bash "$ft" log "$nr" intake done decisions.md ok
+ok bash "$ft" call "$nr" intake skill anmarkoulis:intake -
+[ "$(bash "$ft" calls --check "$nr")" = "$(printf 'not checked: variants (no resolution: line in status.md)\ncalls: all logged')" ] || { bash "$ft" calls --check "$nr"; fail "calls --check: no resolution line"; }
+nc=$(bash "$ft" -C "$tmp" path nocalls)
+ok bash "$ft" log "$nc" intake done decisions.md ok
+[ "$(bash "$ft" calls --check "$nc" || true)" = "$(printf 'not checked: variants (no resolution: line in status.md)\nnot logged: step intake')" ] || { bash "$ft" calls --check "$nc"; fail "calls --check: no calls.log"; }
+# an empty status.md must not make calls.log read as status lines
+es=$(bash "$ft" -C "$tmp" path emptystatus)
+ok bash "$ft" call "$es" intake skill anmarkoulis:intake -
+[ "$(bash "$ft" calls --check "$es")" = "$(printf 'not checked: variants (no resolution: line in status.md)\ncalls: all logged')" ] || { bash "$ft" calls --check "$es"; fail "calls --check: empty status.md"; }
+no bash "$ft" calls "$ck"
+no bash "$ft" calls --check
+no bash "$ft" calls --check "$tmp/nowhere"
+set +e; bash "$ft" calls --check >/dev/null 2>&1; [ $? -eq 2 ] || fail "calls usage exit code"; set -e
+
 echo "factory-task: all checks passed"

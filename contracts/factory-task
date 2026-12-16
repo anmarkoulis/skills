@@ -10,6 +10,13 @@
 #   factory-task log [--cost USD] [--tokens N] FOLDER STEP STATE FILE [REASON...]
 #       Append one status.md line: <step> <state> <YYYY-MM-DDTHH:MM:SSZ> <file>
 #       [cost=$<usd>] [tokens=<n>] [<reason>]. The time is written here, in UTC.
+#   factory-task call [--model M] FOLDER STEP KIND NAME FILE [REASON...]
+#       Append one calls.log line: <step> <kind> <YYYY-MM-DDTHH:MM:SSZ> <name> <file>
+#       [model=<m>] [<reason>]. KIND is variant|skill|method|agent; an agent needs --model.
+#       FILE is - when there is none; a skipped call's reason starts with "skipped: " (#108).
+#   factory-task calls --check FOLDER
+#       Print one "not logged: ..." line per gap between status.md and calls.log and exit 1,
+#       or "calls: all logged" and exit 0.
 #   factory-task last FOLDER
 #       Print the last status.md line (empty when there is none). Resume keys on it.
 #   factory-task rounds FOLDER
@@ -39,6 +46,16 @@ check_slug_base() {
   case "/$2/" in //*|*/../*) die "BASE must be a path inside the repo: $2" ;; esac
 }
 last_line() { grep -v '^[[:space:]]*$' "$1/status.md" | tail -n 1 || true; }
+# Checks `log` and `call` share: STEP, FILE, a one-line REASON.
+check_step_file_reason() {
+  [[ $1 =~ ^[a-z][a-z0-9-]*$ ]] || die "step must be a lowercase name: $1"
+  [ -n "$2" ] || die "file must not be empty"
+  [[ $2 != *[[:space:]]* ]] || die "file must not contain whitespace: $2"
+  # The script writes the date and time itself, so one here is always a caller mistake.
+  [[ ! $2 =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}(:[0-9]{2})?Z)?$ ]] || die "file looks like a date or time; the script adds the time: $2"
+  # A newline would let one call write a second, forged line that resume then trusts.
+  case "$3" in *$'\n'*|*$'\r'*) die "reason must be one line" ;; esac
+}
 
 if [ "${1:-}" = "-C" ]; then
   [ -d "${2:-}" ] || die "bad -C directory: ${2:-}"
@@ -75,7 +92,7 @@ case "$cmd" in
     [ -f "$folder/status.md" ] || die "no status.md in $folder (run: factory-task path SLUG)"
     [ -z "$cost" ] || [[ $cost =~ ^[0-9]+(\.[0-9]{1,4})?$ ]] || die "cost must be digits with up to 4 decimals: $cost"
     [ -z "$tokens" ] || [[ $tokens =~ ^[0-9]+[km]?$ ]] || die "tokens must be digits with an optional k or m: $tokens"
-    [[ $step =~ ^[a-z][a-z0-9-]*$ ]] || die "step must be a lowercase name: $step"
+    check_step_file_reason "$step" "$file" "$reason"
     case "$state" in
       stopped|changed) ;;
       done) [[ $reason =~ [^[:space:]] ]] || die "done needs a reason: what happened, in one line" ;;
@@ -83,12 +100,6 @@ case "$cmd" in
       skipped) [[ $reason =~ [^[:space:]] ]] || die "skipped needs a reason" ;;
       *) die "state must be done|stopped|changed|loop|skipped: $state" ;;
     esac
-    [ -n "$file" ] || die "file must not be empty"
-    [[ $file != *[[:space:]]* ]] || die "file must not contain whitespace: $file"
-    # The script writes the date and time itself, so one here is always a caller mistake.
-    [[ ! $file =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}(:[0-9]{2})?Z)?$ ]] || die "file looks like a date or time; the script adds the time: $file"
-    # A newline would let one call write a second, forged line that resume then trusts.
-    case "$reason" in *$'\n'*|*$'\r'*) die "reason must be one line" ;; esac
     # A reason that starts like a field would be summed by `cost`; fields come only from the flags.
     case "$reason" in cost=*|tokens=*) die "reason must not start with cost= or tokens=; use --cost or --tokens" ;; esac
     fields=
@@ -97,6 +108,75 @@ case "$cmd" in
     line="$step $state $(date -u +%FT%TZ) $file${fields}${reason:+ $reason}"
     printf '%s\n' "$line" >> "$folder/status.md"
     printf '%s\n' "$line"
+    ;;
+  call)
+    usage="usage: factory-task call [--model M] FOLDER STEP KIND NAME FILE [REASON...]"
+    model=''
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --model) [ $# -ge 2 ] && [ -n "$2" ] || die "$usage"; model=$2; shift 2 ;;
+        --*) die "unknown option: $1" ;;
+        *) break ;;
+      esac
+    done
+    [ $# -ge 5 ] || die "$usage"
+    folder=$1 step=$2 kind=$3 name=$4 file=$5; shift 5; reason="$*"
+    [ -f "$folder/status.md" ] || die "no status.md in $folder (run: factory-task path SLUG)"
+    check_step_file_reason "$step" "$file" "$reason"
+    case "$kind" in variant|skill|method|agent) ;; *) die "kind must be variant|skill|method|agent: $kind" ;; esac
+    [ -n "$name" ] && [[ $name != *[[:space:]]* ]] || die "name must be one word: $name"
+    [[ $model != *[[:space:]]* ]] || die "model must not contain whitespace: $model"
+    [ "$kind" != agent ] || [ -n "$model" ] || die "an agent line needs --model"
+    # Fields come only from flags; source= is kept for a later hook writer.
+    case "$reason" in model=*|source=*) die "reason must not start with model= or source=" ;; esac
+    line="$step $kind $(date -u +%FT%TZ) $name $file${model:+ model=$model}${reason:+ $reason}"
+    printf '%s\n' "$line" >> "$folder/calls.log"
+    printf '%s\n' "$line"
+    ;;
+  calls)
+    [ $# -eq 2 ] && [ "$1" = --check ] || die "usage: factory-task calls --check FOLDER"
+    folder=$2
+    [ -f "$folder/status.md" ] || die "no status.md in $folder"
+    calls="$folder/calls.log"; [ -f "$calls" ] || calls=/dev/null
+    # Pass 1 reads status.md (steps, last resolution: line), pass 2 calls.log. Gaps in that order:
+    # variants of skills that ran, status.md steps (not ship) with no call line, agent result files.
+    awk -v folder="$folder" '
+      function seen(s) { return (s in called) || (("anmarkoulis:" s) in called) }
+      function ran(s) { return (s in step) || seen(s) }
+      FILENAME == ARGV[1] {
+        if (NF == 0) next
+        if ($1 == "ship") {
+          if ($5 == "resolution:") { res = $0; sub(/^.*resolution: /, "", res) }
+        } else if (!($1 in step)) { step[$1] = 1; order[++n] = $1 }
+        next
+      }
+      NF >= 5 {
+        called[$1] = 1; called[$4] = 1
+        if ($2 == "variant") logged[$4] = 1
+        if ($2 == "agent" && $0 !~ / skipped: /) {
+          f = ($5 ~ /^\//) ? $5 : folder "/" $5
+          if ($5 == "-" || (getline x < f) < 0) gap[++g] = "not logged: agent result " $5 " (" $4 ")"
+          close(f)
+        }
+      }
+      END {
+        if (res == "") print "not checked: variants (no resolution: line in status.md)"
+        m = split(res, part, /; /)
+        for (i = 1; i <= m; i++) {
+          sk = part[i]; sub(/:.*/, "", sk)
+          if (!ran(sk)) continue
+          v = split(part[i], term, / \+ /)
+          for (j = 2; j <= v; j++) {
+            split(term[j], w, " ")
+            if (!(w[1] in logged)) { print "not logged: variant " w[1] " (" sk " ran)"; bad = 1 }
+          }
+        }
+        for (i = 1; i <= n; i++) if (!seen(order[i])) { print "not logged: step " order[i]; bad = 1 }
+        for (i = 1; i <= g; i++) { print gap[i]; bad = 1 }
+        if (!bad) print "calls: all logged"
+        exit bad
+      }
+    ' "$folder/status.md" "$calls"
     ;;
   last)
     [ $# -eq 1 ] || die "usage: factory-task last FOLDER"
@@ -172,5 +252,5 @@ case "$cmd" in
     [ -f "$dst/status.md" ] && [ "$(last_line "$dst")" = "$want" ] || die "moved, but $dst/status.md does not end with: $want"
     (cd "$dst" && pwd)
     ;;
-  *) die "usage: factory-task [-C DIR] path SLUG [BASE] | log [--cost USD] [--tokens N] FOLDER STEP STATE FILE [REASON...] | last FOLDER | rounds FOLDER | durations FOLDER | cost FOLDER | move SLUG FROM TO [BASE]" ;;
+  *) die "usage: factory-task [-C DIR] path SLUG [BASE] | log [--cost USD] [--tokens N] FOLDER STEP STATE FILE [REASON...] | call [--model M] FOLDER STEP KIND NAME FILE [REASON...] | calls --check FOLDER | last FOLDER | rounds FOLDER | durations FOLDER | cost FOLDER | move SLUG FROM TO [BASE]" ;;
 esac
