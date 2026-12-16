@@ -1,3 +1,9 @@
+## [0.18.0](https://github.com/anmarkoulis/skills/compare/v0.17.0...v0.18.0) (2026-12-16)
+
+### Features
+
+* log time and cost per step in status.md ([#109](https://github.com/anmarkoulis/skills/issues/109)) ([5aac6e4](https://github.com/anmarkoulis/skills/commit/5aac6e4807f92653498ea2948813ea8db6acd065))
+
 ## [0.17.0](https://github.com/anmarkoulis/skills/compare/v0.16.2...v0.17.0) (2026-11-30)
 
 ### Features
