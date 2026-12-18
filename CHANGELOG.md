@@ -1,3 +1,9 @@
+## [0.20.0](https://github.com/anmarkoulis/skills/compare/v0.19.0...v0.20.0) (2026-12-18)
+
+### Features
+
+* log tokens per step from the session transcript ([#112](https://github.com/anmarkoulis/skills/issues/112)) ([2c69fa0](https://github.com/anmarkoulis/skills/commit/2c69fa0e5b105ac4da903fecc25afc801e8a2959)), references [#99](https://github.com/anmarkoulis/skills/issues/99)
+
 ## [0.19.0](https://github.com/anmarkoulis/skills/compare/v0.18.0...v0.19.0) (2026-12-16)
 
 ### Features
