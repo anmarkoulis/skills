@@ -3,6 +3,8 @@
 # SC1010: 'done' here is a status.md state passed as an argument, not the loop keyword.
 # shellcheck disable=SC1010
 set -euo pipefail
+# Run inside Claude Code, `log` would read this session's real transcript (#99).
+unset CLAUDE_CODE_SESSION_ID CLAUDE_CONFIG_DIR
 ft="$(cd "$(dirname "$0")/.." && pwd)/contracts/factory-task"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 git -C "$tmp" init -q
@@ -223,5 +225,41 @@ no bash "$ft" calls "$ck"
 no bash "$ft" calls --check
 no bash "$ft" calls --check "$tmp/nowhere"
 set +e; bash "$ft" calls --check >/dev/null 2>&1; [ $? -eq 2 ] || fail "calls usage exit code"; set -e
+
+# tokens= from the session transcript (#99): main file plus subagents, deduped by message.id,
+# only messages after the previous line's time; a non-JSON line is skipped. In window: m1 (10, written twice) + m2 (100) + s1 (1000).
+u() { printf '{"type":"assistant","timestamp":"%s","message":{"id":"%s","usage":{"input_tokens":%s,"output_tokens":%s,"cache_creation_input_tokens":%s,"cache_read_input_tokens":%s}}}\n' "$@"; }
+cfg="$tmp/cfg"; mkdir -p "$cfg/projects/-x/sid/subagents"
+{ u 2019-12-31T23:59:59.000Z o1 1000 1000 1000 1000
+  u 2020-01-01T00:00:01.500Z m1 1 2 3 4
+  u 2020-01-01T00:00:01.600Z m1 1 2 3 4
+  echo '{"type":"user","timestamp":"2020-01-01T00:00:01.700Z","message":{"role":"user","content":"hi"}}'
+  echo 'garbage{'
+  u 2020-01-01T00:00:02.000Z m2 10 20 30 40; } > "$cfg/projects/-x/sid.jsonl"
+u 2020-01-01T00:00:03.000Z s1 100 200 300 400 > "$cfg/projects/-x/sid/subagents/agent-a.jsonl"
+tk=$(bash "$ft" -C "$tmp" path tokens)
+seed() { echo "intake done 2020-01-01T00:00:00Z decisions.md seeded" > "$tk/status.md"; }
+if command -v jq >/dev/null; then
+  seed; CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid bash "$ft" log "$tk" tier done tier.md T1 >/dev/null
+  [ "$(bash "$ft" last "$tk" | nt)" = "tier done T tier.md tokens=1110 T1" ] || fail "transcript tokens: $(bash "$ft" last "$tk")"
+  bash "$ft" cost "$tk" | grep -Eq '^tier +not checked +1110$' || { bash "$ft" cost "$tk"; fail "cost sums transcript tokens"; }
+elif [ -n "${CI:-}" ]; then fail "jq missing in CI: transcript tokens not tested"
+else echo "skipped: transcript tokens (no jq)"; fi
+seed; CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid bash "$ft" log --tokens 5k "$tk" tier done tier.md T1 >/dev/null
+[ "$(bash "$ft" last "$tk" | nt)" = "tier done T tier.md tokens=5k T1" ] || fail "--tokens wins: $(bash "$ft" last "$tk")"
+# A miss writes the line, exit 0, and no tokens= (not checked, never 0).
+miss() { ok "$@"; [ "$(bash "$ft" last "$tk" | nt)" = "tier done T tier.md miss" ] || fail "miss wrote tokens= or no line: $(bash "$ft" last "$tk")"; }
+seed; CLAUDE_CONFIG_DIR=$cfg miss bash "$ft" log "$tk" tier done tier.md miss
+seed; CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=nofile miss bash "$ft" log "$tk" tier done tier.md miss
+seed; CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID='*' miss bash "$ft" log "$tk" tier done tier.md miss
+echo "intake done 2026-11-22 decisions.md date-only" > "$tk/status.md"
+CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid miss bash "$ft" log "$tk" tier done tier.md miss
+echo "intake done 2021-01-01T00:00:00Z decisions.md after-all" > "$tk/status.md"
+CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid miss bash "$ft" log "$tk" tier done tier.md miss
+: > "$tk/status.md"; CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid miss bash "$ft" log "$tk" tier done tier.md miss
+nojq="$tmp/nojq"; mkdir "$nojq"
+for b in /bin/* /usr/bin/*; do n=${b##*/}; [ "$n" = jq ] || [ -e "$nojq/$n" ] || ln -s "$b" "$nojq/$n"; done
+ln -sf "$BASH" "$nojq/bash"
+seed; PATH=$nojq CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid miss bash "$ft" log "$tk" tier done tier.md miss
 
 echo "factory-task: all checks passed"
