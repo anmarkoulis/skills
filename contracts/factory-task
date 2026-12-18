@@ -9,7 +9,9 @@
 #       Claude Code denies agent writes there.
 #   factory-task log [--cost USD] [--tokens N] FOLDER STEP STATE FILE [REASON...]
 #       Append one status.md line: <step> <state> <YYYY-MM-DDTHH:MM:SSZ> <file>
-#       [cost=$<usd>] [tokens=<n>] [<reason>]. The time is written here, in UTC.
+#       [cost=$<usd>] [tokens=<n>] [<reason>]. The time is written here, in UTC. Without
+#       --tokens, tokens= is read from the Claude Code session transcript (with jq): what the
+#       session used since the previous line; absent on any miss (#99).
 #   factory-task call [--model M] FOLDER STEP KIND NAME FILE [REASON...]
 #       Append one calls.log line: <step> <kind> <YYYY-MM-DDTHH:MM:SSZ> <name> <file>
 #       [model=<m>] [<reason>]. KIND is variant|skill|method|agent; an agent needs --model.
@@ -46,6 +48,31 @@ check_slug_base() {
   case "/$2/" in //*|*/../*) die "BASE must be a path inside the repo: $2" ;; esac
 }
 last_line() { grep -v '^[[:space:]]*$' "$1/status.md" | tail -n 1 || true; }
+# Tokens this Claude Code session used since FOLDER's last status.md line, up to NOW: every
+# message.usage field summed, each message.id once, main transcript plus its subagents. Prints
+# nothing on any miss (no session, no transcript, no jq, no timed previous line, no usage), so
+# the line carries no tokens= and reads "not checked", never 0 (#99).
+# shortcut: only the current session is read, so a run resumed in a new session loses the old
+# session's tokens after its last line; read older sessions once runs record their session id.
+transcript_tokens() {
+  local folder=$1 now=$2 sid=${CLAUDE_CODE_SESSION_ID:-} prev t
+  [[ $sid =~ ^[A-Za-z0-9_-]+$ ]] && command -v jq >/dev/null || return 0
+  prev=$(last_line "$folder" | awk '{ print $3 }')
+  [[ $prev =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || return 0
+  for t in "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/projects/*/"$sid".jsonl; do [ -f "$t" ] && break; done
+  [ -f "$t" ] || return 0
+  set -- "$t"; for t in "${t%.jsonl}"/subagents/*.jsonl; do [ -f "$t" ] && set -- "$@" "$t"; done
+  # Claude Code writes one line per content block, each repeating its message's usage: the
+  # awk keys on the id so a message counts once. -R with fromjson? skips a line that is not JSON
+  # instead of stopping at it.
+  jq -R -r --arg p "$prev" --arg n "$now" '
+    fromjson? | select(type == "object" and (.message | type) == "object" and (.message.usage | type) == "object"
+      and (.timestamp | type) == "string")
+    | (.timestamp[0:19] + "Z") as $t | select($t > $p and $t <= $n)
+    | [.message.id // "", (.message.usage | (.input_tokens // 0) + (.output_tokens // 0)
+        + (.cache_creation_input_tokens // 0) + (.cache_read_input_tokens // 0))] | @tsv
+  ' "$@" 2>/dev/null | awk -F '\t' '{ s[$1 == "" ? NR : $1] = $2 } END { for (k in s) t += s[k]; if (t > 0) printf "%.0f", t }' || true
+}
 # Checks `log` and `call` share: STEP, FILE, a one-line REASON.
 check_step_file_reason() {
   [[ $1 =~ ^[a-z][a-z0-9-]*$ ]] || die "step must be a lowercase name: $1"
@@ -102,10 +129,12 @@ case "$cmd" in
     esac
     # A reason that starts like a field would be summed by `cost`; fields come only from the flags.
     case "$reason" in cost=*|tokens=*) die "reason must not start with cost= or tokens=; use --cost or --tokens" ;; esac
+    now=$(date -u +%FT%TZ)
+    [ -n "$tokens" ] || tokens=$(transcript_tokens "$folder" "$now")
     fields=
     [ -z "$cost" ] || fields="$fields cost=\$$cost"
     [ -z "$tokens" ] || fields="$fields tokens=$tokens"
-    line="$step $state $(date -u +%FT%TZ) $file${fields}${reason:+ $reason}"
+    line="$step $state $now $file${fields}${reason:+ $reason}"
     printf '%s\n' "$line" >> "$folder/status.md"
     printf '%s\n' "$line"
     ;;

@@ -68,6 +68,10 @@ bash <this folder>/factory-task cost <folder>
   (a line's duration is its time minus the previous line's), and `untimed_lines`, how many of its lines could not
   be timed: the first line, a line after a date-only one, a date-only line itself, or a time earlier than the line
   before. A total row follows.
+- Without `--tokens`, `log` writes `tokens=` itself from the Claude Code session transcript: every usage field
+  (input, output, cache write, cache read) of the session and its subagents since the previous line's time, each
+  message once. No session id, transcript, `jq`, timed previous line or usage: no `tokens=`, never `0`. Only the
+  current session is read ([ADR 18](../docs/decisions/0018-tokens-from-transcript.md)).
 - `cost` prints one row per step name: `cost_usd`, its summed `cost=` in US dollars, and `tokens`, its summed
   `tokens=` as a plain count (`81k` → `81000`). A total row follows. A value no line of that step carried shows `not checked`, never `0`.
 - Old date-only lines still work with `last`, `rounds` and `move`, and `durations` counts them in `untimed_lines`
