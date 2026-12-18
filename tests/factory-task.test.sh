@@ -258,7 +258,7 @@ echo "intake done 2021-01-01T00:00:00Z decisions.md after-all" > "$tk/status.md"
 CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid miss bash "$ft" log "$tk" tier done tier.md miss
 : > "$tk/status.md"; CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid miss bash "$ft" log "$tk" tier done tier.md miss
 nojq="$tmp/nojq"; mkdir "$nojq"
-for b in /bin/* /usr/bin/*; do n=${b##*/}; [ "$n" = jq ] || [ -e "$nojq/$n" ] || ln -s "$b" "$nojq/$n"; done
+for b in /bin/* /usr/bin/*; do n=${b##*/}; [ "$n" = jq ] || [ -L "$nojq/$n" ] || ln -s "$b" "$nojq/$n"; done
 ln -sf "$BASH" "$nojq/bash"
 seed; PATH=$nojq CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid miss bash "$ft" log "$tk" tier done tier.md miss
 
