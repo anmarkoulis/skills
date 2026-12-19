@@ -55,7 +55,8 @@ interrupts. Log `ft log <folder> tier done tier.md <tier>: <why>` (the script re
 
 - **The current run:** when the user says "treat this as T2", "also stop at verify" or "skip the review stop",
   record it in `tier.md` as `Set by: user, <date>: <what they said>` and tell `ship` to apply it at once.
-  Removing a stop is a loosening: `ship` logs it with the user's reason.
+  Removing a stop is a loosening: `ship` logs it with the user's reason. Only the user can drop a
+  [locked stop](../../../contracts/layers.md#locked-stops), and only for the current run; a layer edit cannot.
 - **A lasting change** ("always confirm the tier here", "migrations are T2"): propose the edit to the repo's
   layer file that holds the rule, shown as a diff, and write it only after a yes. Never keep a rule only in chat
   or memory.

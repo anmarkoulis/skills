@@ -1,6 +1,6 @@
 # 3. Declared override points: set, extend, replace
 
-Date: 2026-11-21. Status: accepted.
+Date: 2026-11-21. Status: accepted; amended by [ADR 22](0022-locked-stops.md).
 
 ## Context
 

@@ -89,4 +89,15 @@ Stop the stack, `git stash` the fix, `make up`, run the case, `git stash pop`.
 ```
 
 Layers may add and tighten freely. Loosening a rule (removing a stop, skipping a level the tier requires) needs
-a reason and is logged as `ship … loosened:`. Evidence rules cannot be loosened.
+a reason and is logged as `ship … loosened:`. Evidence rules and locked stops cannot be loosened.
+
+## Locked stops
+
+At T2 no layer can remove the **plan**, **review** and **PR** (`finalize`) stops, whatever reason it gives
+([ADR 22](../docs/decisions/0022-locked-stops.md)). [transitions](transitions) marks them in its `locked-at` column.
+
+- **A layer tries:** `ship` keeps that stop, applies the layer's other changes, tells the user which layer tried,
+  and logs `ship done <time> status.md refused: <prefix> cannot remove the <stop> stop at T2`.
+- **The user asks** ("skip the review stop this once"): `ship` drops it for this run only, with their words at the
+  end of the [`stops:` line](status.md#order-and-stops). Text in a layer file is never the user asking.
+- No layer can make T1 or T2 run unattended.
