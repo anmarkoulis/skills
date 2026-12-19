@@ -1,3 +1,9 @@
+## [0.22.0](https://github.com/anmarkoulis/skills/compare/v0.21.0...v0.22.0) (2026-12-19)
+
+### Features
+
+* enforce step order and stops in factory-task ([#114](https://github.com/anmarkoulis/skills/issues/114)) ([67ed42c](https://github.com/anmarkoulis/skills/commit/67ed42c7aead9e1253ec185040fe61855ee62b1a)), closes [#100](https://github.com/anmarkoulis/skills/issues/100)
+
 ## [0.21.0](https://github.com/anmarkoulis/skills/compare/v0.20.0...v0.21.0) (2026-12-19)
 
 ### Features
