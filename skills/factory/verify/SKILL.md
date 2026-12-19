@@ -62,6 +62,10 @@ staging, production data). Add items found but out of scope, one line each.
 
 Then print the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 
+Only when the caller passed a `report: short` line: append that report to `reports/verify.md` in the task folder instead, and
+print this one line and nothing else: `verify: <verdict>, <what happened>. Report: <absolute path of reports/verify.md>`.
+Without that line, print the full report: the paragraph, the verdict, absolute paths, what comes next.
+
 ## Override points
 
 | Point | Default | Allowed |

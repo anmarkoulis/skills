@@ -33,14 +33,16 @@ is three directories above this skill's base directory.
 
 1. **Run the core step:** log its [call line](../../../contracts/calls-log.md#callslog)
    (`ft call <folder> <step> skill anmarkoulis:<step> -`), then invoke `anmarkoulis:<step>` with the Skill tool
-   and give it the task folder's absolute path, the tier and the `layers:` line. The step resolves and applies its own variants, and hands the line to
+   and give it the task folder's absolute path, the tier, the `layers:` line and
+   `report: <short or full>` (the **report detail** point). The step resolves and applies its own variants, and hands both lines to
    any skill it calls ([resolving layers](../../../contracts/layers.md#resolving-layers)).
    If `anmarkoulis:<step>` is not in the session's skills but `<plugin root>/skills/factory/<step>/SKILL.md`
    exists, follow that file as the step and log
    `ft log <folder> ship done status.md "fallback: factory skills read from disk (plugin not loaded)"`.
-2. **Check the step report:** after the step returns, check that it printed its
-   [step report](../../../contracts/results.md#step-report). When it did not, print it yourself, starting from
-   the step's last `status.md` line (`ft last <folder>`), before the next ask or step. Never print it twice.
+2. **Check the step report:** after the step returns, check that it gave its
+   [step report](../../../contracts/results.md#step-report) in the form `report:` asks for: with `short`, the new
+   section in `reports/<step>.md` and the one line (on the T0 fast path, the line alone). Give what is missing yourself, starting from
+   the step's last `status.md` line (`ft last <folder>`), before the next ask or step. Never give it twice.
    Write one for `simplify` too.
 
 The step writes its own files and its own `status.md` line; `ship` logs the lines for the stops and for the
@@ -81,13 +83,19 @@ that path from then on.
   runs again. **Verify after every build round**, and again if any production line changed after a run.
 - **Loop cap.** Before any loop goes to build, check the cap and the repeated finding, and stop when either
   trips ([loop cap](../../../contracts/status.md#loop-cap)). The stop runs at every tier.
-- **Retro runs even when the work stopped early.**
+- **Retro runs even when the work stopped early.** After it, run `ft recap` again and copy
+  its output line for line, as the [recap](#stops) says: it is the run's last output.
 
 ## Stops
 
 The tier decides which stops are active ([stops.md](stops.md)). At an active stop, follow the [stop contract](../../../contracts/stops.md#stops):
 show the file, ask **continue / change / stop here**. At an inactive stop, log
-`ft log <folder> <step> done <file> <reason>`, print the step report and continue. Asks inside a step are never skipped.
+`ft log <folder> <step> done <file> <reason>`, give the step report and continue. Asks inside a step are never skipped.
+
+**Recap.** At every active stop and at the loop cap stop, once the `stopped` line is logged and before the file and
+the question, run `ft recap <folder> <base>` (the base from `decisions.md`) and copy its output into the reply
+line for line, with either **report detail**: from `## Recap:` to the `Code:` line, every absolute path included. The links
+are what the recap is for; never retype, shorten or summarise it, and never leave it only in the tool output.
 
 When a layer or the user adds or removes a stop, log the full list of active stops after the tier line:
 `ft log <folder> ship done status.md stops: <steps, or none>`. A layer that removes a
@@ -150,4 +158,5 @@ resumes this task folder at the next step. Repeat after each further 10%.
 | stops per tier | the table in [stops.md](stops.md) | `set`: add or remove stops per tier; a removal carries a reason, logged as `ship … loosened:`; a [locked stop](../../../contracts/layers.md#locked-stops) cannot be removed |
 | max build rounds | T0 2, T1 3, T2 3 | `set`: a number per tier |
 | dark token cap | `5m` tokens per ticket ([dark.md](dark.md)) | `set` |
+| report detail | `short`: one line per step, the full report in `reports/<step>.md` | `set`: `short` or `full` |
 | task folder search | `.factory/*/status.md` | follows `intake`'s task folder location; not set here |

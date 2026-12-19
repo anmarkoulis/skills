@@ -64,6 +64,10 @@ The result is a verdict: `success`, `flawed` (re-dispatch with the failing evide
   `ft log <folder> build done impl/status.md round <N> ← <review|verify>: <reason>`. Blocked:
   `ft log <folder> build stopped impl/status.md <reason>`. Build has no stop of its own. Then print the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 
+  Only when the caller passed a `report: short` line: append that report to `reports/build.md` in the task folder instead, and
+  print this one line and nothing else: `build: <verdict>, <what happened>. Report: <absolute path of reports/build.md>`.
+  Without that line, print the full report: the paragraph, the verdict, absolute paths, what comes next.
+
 ## Override points
 
 | Point | Default | Allowed |

@@ -35,6 +35,10 @@
 #       Remove the caller's claim. No claim is fine; another run's is refused.
 #   factory-task last FOLDER
 #       Print the last status.md line (empty when there is none). Resume keys on it.
+#   factory-task recap FOLDER [BASE]
+#       Print where the run stands: ticket, tier, each step's last line, absolute links to the
+#       files that exist, and the code: the PR url, else the branch and a diff against its merge
+#       base with BASE (default origin/HEAD). Writes nothing (#103).
 #   factory-task rounds FOLDER
 #       Print the number of `build done` lines since the last `plan done` (0 when none).
 #       ship compares it with the loop cap.
@@ -402,6 +406,41 @@ case "$cmd" in
     [ -f "$1/status.md" ] || die "no status.md in $1"
     last_line "$1"
     ;;
+  recap)
+    [ $# -ge 1 ] && [ $# -le 2 ] || die "usage: factory-task recap FOLDER [BASE]"
+    [ -f "$1/status.md" ] || die "no status.md in $1"
+    folder=$(cd "$1" && pwd); base=${2:-origin/HEAD}
+    title=$(sed -n 's/^# //p' "$folder/ticket.md" 2>/dev/null | head -n 1 || true)
+    echo "## Recap: ${title:-$(basename "$folder")}"
+    awk '
+      NF == 0 || (FILENAME == ARGV[1] && /^#/) { next }
+      FILENAME == ARGV[1] { if ($1 != "free") name[++n] = $1; next }
+      {
+        r = $0; sub(/^ *[^ ]+ +[^ ]+ +[^ ]+ +[^ ]+ */, "", r); sub(/^cost=[^ ]+ */, "", r); sub(/^tokens=[^ ]+ */, "", r)
+        if ($1 == "tier" && $2 == "done") tier = r
+        line[$1] = "- " $1 ": " $2 (r == "" ? "" : ", " r)
+      }
+      END {
+        print "Tier: " (tier == "" ? "not set" : tier)
+        for (i = 1; i <= n; i++) if (name[i] in line) print line[name[i]]
+      }
+    ' "$here/transitions" "$folder/status.md"
+    echo
+    for link in "Spec:spec.md" "Root cause:combined.md" "Plan:plan.md" "Verify:verify.md" "Gaps:gaps.md"; do
+      [ ! -f "$folder/${link#*:}" ] || echo "${link%%:*}: $folder/${link#*:}"
+    done
+    # Build does not commit, so the diff is against the working tree, not BASE..HEAD (empty until finalize).
+    url=$(sed -n '/^finalize /p' "$folder/status.md" | grep -oE 'https?://[^ ]+' | tail -n 1 | sed 's/[.,;)]*$//' || true)
+    if [ -n "$url" ]; then echo "Code: $url"
+    elif top=$(git -C "$folder" rev-parse --show-toplevel 2>/dev/null) \
+      && sha=$(git -C "$top" merge-base HEAD "$base" 2>/dev/null) && sha=$(git -C "$top" rev-parse --short "$sha"); then
+      branch=$(git -C "$top" symbolic-ref --short -q HEAD || echo "detached HEAD")
+      own=$(git -C "$folder" rev-parse --show-prefix) # the run's own files are not part of the change
+      new=$(git -C "$top" ls-files --others --exclude-standard -- . ":(exclude,literal)$own" | wc -l | tr -d ' ')
+      case $new in 0) new= ;; 1) new=" (1 untracked file not shown)" ;; *) new=" ($new untracked files not shown)" ;; esac
+      echo "Code: $branch, \`git -C $(printf %q "$top") diff $sha\`$new"
+    else echo "Code: not checked"; fi
+    ;;
   rounds)
     [ $# -eq 1 ] || die "usage: factory-task rounds FOLDER"
     [ -f "$1/status.md" ] || die "no status.md in $1"
@@ -477,5 +516,5 @@ case "$cmd" in
     [ -f "$dst/status.md" ] && [ "$(last_line "$dst")" = "$want" ] || die "moved, but $dst/status.md does not end with: $want"
     (cd "$dst" && pwd)
     ;;
-  *) die "usage: factory-task [-C DIR] path SLUG [BASE] | log [--cost USD] [--tokens N] FOLDER STEP STATE FILE [REASON...] | call [--model M] FOLDER STEP KIND NAME FILE [REASON...] | calls --check FOLDER | claim FOLDER [RUN-ID] | release FOLDER [RUN-ID] | last FOLDER | rounds FOLDER | dark FOLDER | durations FOLDER | cost FOLDER | move SLUG FROM TO [BASE]" ;;
+  *) die "usage: factory-task [-C DIR] path SLUG [BASE] | log [--cost USD] [--tokens N] FOLDER STEP STATE FILE [REASON...] | call [--model M] FOLDER STEP KIND NAME FILE [REASON...] | calls --check FOLDER | claim FOLDER [RUN-ID] | release FOLDER [RUN-ID] | last FOLDER | recap FOLDER [BASE] | rounds FOLDER | dark FOLDER | durations FOLDER | cost FOLDER | move SLUG FROM TO [BASE]" ;;
 esac

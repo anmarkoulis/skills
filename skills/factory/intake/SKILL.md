@@ -91,6 +91,10 @@ workspace, confidence; that summary is part of the [step report](../../../contra
 `ship` decides from the tier whether to wait for an answer here. On "change", edit the files, log
 `ft log <folder> intake changed decisions.md <what changed>`, and stop again.
 
+Only when the caller passed a `report: short` line: append that report to `reports/intake.md` in the task folder instead, and
+print this one line and nothing else: `intake: <verdict>, <what happened>. Report: <absolute path of reports/intake.md>`.
+Without that line, print the full report: the paragraph, the verdict, absolute paths, what comes next.
+
 ## Do not
 
 - Skip a question because the answer seems obvious.

@@ -20,6 +20,10 @@ runner-brief.md yourself.
 A pass needs the command and its output. Log `ft log <folder> qa-tests done verify/qa.md <scenarios run, verdict>`; not applicable:
 `ft log <folder> qa-tests skipped verify/qa.md <reason>`. Then print the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 
+Only when the caller passed a `report: short` line: append that report to `reports/qa-tests.md` in the task folder instead, and
+print this one line and nothing else: `qa-tests: <verdict>, <what happened>. Report: <absolute path of reports/qa-tests.md>`.
+Without that line, print the full report: the paragraph, the verdict, absolute paths, what comes next.
+
 ## Override points
 
 | Point | Default | Allowed |

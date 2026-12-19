@@ -55,6 +55,10 @@ stopped: log `ft log <folder> understand stopped <its file> <reason>`.
 
 Then print the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next). The verdict is part of it.
 
+Only when the caller passed a `report: short` line: append that report to `reports/understand.md` in the task folder instead, and
+print this one line and nothing else: `understand: <verdict>, <what happened>. Report: <absolute path of reports/understand.md>`.
+Without that line, print the full report: the paragraph, the verdict, absolute paths, what comes next.
+
 ## Override points
 
 | Point | Default | Allowed |

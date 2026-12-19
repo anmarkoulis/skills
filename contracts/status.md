@@ -13,6 +13,7 @@ optional `k` or `m`) sit between the file and the reason, each only when given a
 ```
 bash <this folder>/factory-task log [--cost <usd>] [--tokens <n>] <folder> <step> <state> <file> [<reason>]
 bash <this folder>/factory-task last <folder>
+bash <this folder>/factory-task recap <folder> [<base>]
 bash <this folder>/factory-task rounds <folder>
 bash <this folder>/factory-task durations <folder>
 bash <this folder>/factory-task cost <folder>
@@ -23,6 +24,11 @@ bash <this folder>/factory-task release <folder> [<run-id>]
 
 - The **last line** decides where a run resumes. Never infer progress from which files exist.
 - `<file>` is relative to the task folder, or absolute when it lives elsewhere (a review output).
+- `recap` prints where the run stands: the ticket, the tier, each pipeline step's last line, absolute links to the
+  spec or root cause, plan, verify and gaps files that exist, and the code: the PR url from `finalize`'s lines, else
+  the branch and the `git diff` against its merge base with `<base>` (default `origin/HEAD`), uncommitted work
+  included. It writes nothing. `Code: not checked` means git could not answer
+  ([ADR 24](../docs/decisions/0024-recap-and-short-reports.md)).
 - `durations` prints one row per step name, in first-seen order: `seconds`, the summed time between its lines
   (a line's duration is its time minus the previous line's), and `untimed_lines`, how many of its lines could not
   be timed: the first line, a line after a date-only one, a date-only line itself, or a time earlier than the line

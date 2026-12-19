@@ -48,6 +48,10 @@ The worker, or this session inline, follows [tester-brief.md](tester-brief.md): 
 Log `ft log <folder> manual-test done verify/manual.md <cases run, verdict>`; not applicable:
 `ft log <folder> manual-test skipped verify/manual.md <reason>`. Then print the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 
+Only when the caller passed a `report: short` line: append that report to `reports/manual-test.md` in the task folder instead, and
+print this one line and nothing else: `manual-test: <verdict>, <what happened>. Report: <absolute path of reports/manual-test.md>`.
+Without that line, print the full report: the paragraph, the verdict, absolute paths, what comes next.
+
 ## Override points
 
 | Point | Default | Allowed |

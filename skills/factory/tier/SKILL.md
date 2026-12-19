@@ -51,6 +51,10 @@ By the **confirmation** policy (default: confirm T2, announce T0 and T1): to con
 <reason>. Continue at T2?" and wait; to announce, say the tier and reason in one line and continue unless the user
 interrupts. Log `ft log <folder> tier done tier.md <tier>: <why>` (the script reads the tier from it). Then print the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next). The announce line is part of it.
 
+Only when the caller passed a `report: short` line: append that report to `reports/tier.md` in the task folder instead, and
+print this one line and nothing else: `tier: <verdict>, <what happened>. Report: <absolute path of reports/tier.md>`.
+Without that line, print the full report: the paragraph, the verdict, absolute paths, what comes next.
+
 ## Per-run asks and lasting changes
 
 - **The current run:** when the user says "treat this as T2", "also stop at verify" or "skip the review stop",

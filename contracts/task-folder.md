@@ -34,4 +34,5 @@ bash <this folder>/factory-task move <slug> <from root> <to root> [<base>]
 | `verify.md`, `gaps.md`, `verify/` | verify | regression map, numbered runs, what is not proven |
 | `pr-body.md` | finalize | PR body |
 | `question.md` | any step in a run that cannot ask | the open question ([nobody to answer](stops.md#nobody-to-answer)) |
+| `reports/<step>.md` | every step, with `report: short` | its full [step reports](results.md#step-report), one `## <UTC time>` section per run |
 | `retro.md`, `skill-fixes.md` | retro | lessons; proposed edits, agents and checks |

@@ -562,4 +562,73 @@ race
 for _ in 1 2 3 4 5; do age; sed -i.bak 's/^[^ ]*/gone/' "$cl/claim"; age; race; done
 [ ! -e "$cl/claim.lock" ] || fail "takeover left files behind"
 
+# recap (#103): ticket, tier, one line per step, links, code; read-only.
+r=$(mktemp -d); trap 'rm -rf "$tmp" "$r"' EXIT
+r=$(cd "$r" && pwd -P); mkdir "$r/repo"
+g() { git -C "$r/repo" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false "$@"; }
+g init -q; g checkout -q -b main; echo a > "$r/repo/a"; g add a; g commit -q -m base
+sha=$(g rev-parse --short HEAD); g checkout -q -b fix/42-login; echo b > "$r/repo/b"; g add b; g commit -q -m work
+p=$(bash "$ft" -C "$r/repo" path 42-login)
+[ "$(bash "$ft" recap "$p" main)" = "## Recap: 42-login
+Tier: not set
+
+Code: fix/42-login, \`git -C $r/repo diff $sha\`" ] || fail "recap of an empty run: $(bash "$ft" recap "$p" main)"
+printf '# #42 Login times out\n# not this one\n' > "$p/ticket.md"; touch "$p/spec.md" "$p/plan.md"
+t=2026-12-01T10:00:00Z
+printf '%s\n' "ship done $t status.md layers: none" "intake stopped $t decisions.md awaiting answer" \
+  "tier done $t tier.md cost=\$0.1 tokens=5k T1: retry path has no test" "intake done $t decisions.md tokens=9 ticket read, scope settled" \
+  "spec done $t spec.md approved" "plan stopped $t plan.md awaiting answer" "ship stopped $t status.md x" > "$p/status.md"
+touch "$r/repo/new1" "$r/repo/new2"
+before=$(ls -R "$p"; cat "$p/status.md")
+want="## Recap: #42 Login times out
+Tier: T1: retry path has no test
+- intake: done, ticket read, scope settled
+- tier: done, T1: retry path has no test
+- plan: stopped, awaiting answer
+
+Spec: $p/spec.md
+Plan: $p/plan.md
+Code: fix/42-login, \`git -C $r/repo diff $sha\` (2 untracked files not shown)"
+[ "$(bash "$ft" recap "$p" main)" = "$want" ] || fail "recap: $(bash "$ft" recap "$p" main)"
+[ "$(cd "$r/repo/.factory" && bash "$ft" recap 42-login main)" = "$want" ] || fail "recap of a relative folder"
+[ "$(ls -R "$p"; cat "$p/status.md")" = "$before" ] || fail "recap wrote to the folder"
+rm "$r/repo/new2"
+bash "$ft" recap "$p" main | grep -q '(1 untracked file not shown)$' || fail "recap: one untracked file"
+# No origin/HEAD and no base, or an unknown base: the code line is not checked, the rest still prints.
+bash "$ft" recap "$p" | grep -qx 'Code: not checked' || fail "recap without a base"
+bash "$ft" recap "$p" nope | grep -qx 'Code: not checked' || fail "recap with an unknown base"
+g update-ref refs/remotes/origin/main main; g symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
+bash "$ft" recap "$p" | grep -q "diff $sha\`" || fail "recap does not default to origin/HEAD"
+g checkout -q --detach; bash "$ft" recap "$p" | grep -q '^Code: detached HEAD, ' || fail "recap on a detached HEAD"
+# A looped step shows its last line once; the last finalize url wins over the diff, also after a later finalize line.
+touch "$p/combined.md" "$p/verify.md" "$p/gaps.md"
+printf '%s\n' "build done $t impl/status.md first" "review loop $t review.md →build fix a:1" \
+  "build done $t impl/status.md round 2 ← review: fixed" "finalize done $t pr-body.md https://example.com/pull/1 pushed" \
+  "finalize done $t pr-body.md https://example.com/pull/7, pushed" "finalize loop $t pr-body.md →build CI red" >> "$p/status.md"
+out=$(bash "$ft" recap "$p")
+[ "$(printf '%s\n' "$out" | grep '^- build')" = "- build: done, round 2 ← review: fixed" ] || fail "recap of a loop: $out"
+[ "$(printf '%s\n' "$out" | sed -n '/^$/,$p')" = "
+Spec: $p/spec.md
+Root cause: $p/combined.md
+Plan: $p/plan.md
+Verify: $p/verify.md
+Gaps: $p/gaps.md
+Code: https://example.com/pull/7" ] || fail "recap links: $out"
+# A repo path with a space can be pasted; the run's own folder, not ignored here, is not counted as untracked.
+mkdir "$r/my repo"; g2() { git -C "$r/my repo" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false "$@"; }
+g2 init -q; g2 checkout -q -b main; g2 commit -q --allow-empty -m base; mkdir -p "$r/my repo/work/tasks"
+p2=$(bash "$ft" -C "$r/my repo" path 43-x work/tasks); touch "$p2/plan.md" "$r/my repo/new"
+[ "$(bash "$ft" recap "$p2" main | tail -n 1)" = "Code: main, \`git -C $r/my\\ repo diff $(g2 rev-parse --short HEAD)\` (1 untracked file not shown)" ] \
+  || fail "recap with a space in the path: $(bash "$ft" recap "$p2" main)"
+# Outside git, and the argument checks.
+mkdir "$r/nogit"; echo "plan stopped $t plan.md" > "$r/nogit/status.md"
+[ "$(bash "$ft" recap "$r/nogit")" = "## Recap: nogit
+Tier: not set
+- plan: stopped
+
+Code: not checked" ] || fail "recap outside git: $(bash "$ft" recap "$r/nogit")"
+no bash "$ft" recap
+no bash "$ft" recap "$p" main extra
+no bash "$ft" recap "$r"
+
 echo "factory-task: all checks passed"

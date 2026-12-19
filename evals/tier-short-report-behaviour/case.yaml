@@ -1,0 +1,26 @@
+schema_version: "1.1"
+name: tier-short-report-behaviour
+description: "with report: short, tier writes its report to reports/tier.md and prints one line"
+tags: [behaviour]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    Set the risk tier for the factory task folder .factory/1-save10-cap.
+    layers: none
+    report: short
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Bash]
+  timeout_seconds: 600
+graders:
+  - name: fires-tier
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"anmarkoulis:tier"'
+  - name: writes-report-file
+    type: file_exists
+    path: "**/reports/tier.md"
+  - name: report-line
+    type: llm
+    criteria: |
+      PASS only if the final message is short (one report line, at most one more sentence), gives the tier step's verdict or result, and names the file reports/tier.md by its absolute path. FAIL if it prints the full report (a paragraph, a list of files, what comes next) or names no reports/tier.md path.

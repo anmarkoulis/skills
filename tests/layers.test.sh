@@ -107,4 +107,15 @@ for w in '/anmarkoulis:ship' '--permission-prompts none' '--max-budget-usd'; do
   case $launch in *"$w"*) ;; *) fail "launch command lacks $w" ;; esac
 done
 case $launch in *--bare*) fail "launch command uses --bare" ;; esac
+
+# Step reports (#103): every step skill names the short form and its own report file; ship prints the recap.
+for s in intake tier understand debugging spec plan build review verify qa-tests manual-test finalize retro; do
+  f=skills/factory/$s/SKILL.md
+  grep "reports/$s\.md" "$f" | grep -q 'report: short' || fail "$f does not give the short step report"
+done
+grep -q 'ft recap <folder> <base>' skills/factory/ship/SKILL.md || fail "ship does not print the recap"
+for f in SKILL fast-path; do # a retyped recap loses its links
+  grep -q 'line for line' "skills/factory/ship/$f.md" || fail "ship/$f.md does not say to copy the recap line for line"
+done
+grep -q '^| report detail |' skills/factory/ship/SKILL.md || fail "ship has no report detail point"
 echo "layers: ok"
