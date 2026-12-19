@@ -1,3 +1,9 @@
+## [0.26.0](https://github.com/anmarkoulis/skills/compare/v0.25.0...v0.26.0) (2026-12-19)
+
+### Features
+
+* add a run recap and short step reports ([#118](https://github.com/anmarkoulis/skills/issues/118)) ([62fed7d](https://github.com/anmarkoulis/skills/commit/62fed7dbe8a8e5c7239d4b0528b6e80547253443))
+
 ## [0.25.0](https://github.com/anmarkoulis/skills/compare/v0.24.0...v0.25.0) (2026-12-19)
 
 ### Features
