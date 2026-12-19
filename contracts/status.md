@@ -16,6 +16,8 @@ bash <this folder>/factory-task last <folder>
 bash <this folder>/factory-task rounds <folder>
 bash <this folder>/factory-task durations <folder>
 bash <this folder>/factory-task cost <folder>
+bash <this folder>/factory-task claim <folder> [<run-id>]
+bash <this folder>/factory-task release <folder> [<run-id>]
 ```
 
 - The **last line** decides where a run resumes. Never infer progress from which files exist.
@@ -62,6 +64,23 @@ tiers that require each and the tiers where its stop is active. Never work aroun
   `user: <their words>`, `<skill> not available`, `<commit sha>`, or at T0 `T0 fast path`.
 - `ship`, `spec`, `debugging`, `qa-tests` and `manual-test` lines are not order-checked. Any other step name is refused.
 - Only the new line is checked, never the lines already there, so an older run's folder still resumes.
+
+## Claims
+
+One live run per task folder ([ADR 21](../docs/decisions/0021-claim-a-task-folder.md)). The file `claim` in the
+folder names the holder: `<run-id> <host> <UTC start time>`. The run id is the Claude Code session id
+(`CLAUDE_CODE_SESSION_ID`) unless one is passed.
+
+- **Live** means renewed in the last 120 minutes. Each `log` and `call` by the holder renews it, and so does
+  `claim` with the same id.
+- While another run's claim is live, `claim`, `log`, `call` and `move` exit 2, write nothing and name the holder.
+- A stale claim is taken over by `claim` or `log`, which logs
+  `ship done <time> status.md claim taken over from <run-id> (<host>, since <time>)`.
+- `log` takes a free claim, and releases its own after a `stopped` line or `retro done`, so any session can pick up
+  the answer. `release` does it by hand; it refuses another run's claim, even a stale one.
+- Without a session id (another harness), `log`, `call` and `move` check nothing. Such a run calls `claim` with its
+  own id at start and resume and again before 120 minutes pass, and `release` at a stop and at the end.
+- Never delete another run's claim to get past a refusal. A person who knows that run is dead may.
 
 ## Loop cap
 

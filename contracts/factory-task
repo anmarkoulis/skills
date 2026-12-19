@@ -21,6 +21,13 @@
 #   factory-task calls --check FOLDER
 #       Print one "not logged: ..." line per gap between status.md and calls.log and exit 1,
 #       or "calls: all logged" and exit 0.
+#   factory-task claim FOLDER [RUN-ID]
+#       Take or renew the folder's claim, the file FOLDER/claim: <run-id> <host> <UTC start time>.
+#       RUN-ID defaults to the Claude Code session id. Refused while another run's claim is live; a
+#       stale one is taken over and logged. `log`, `call` and `move` refuse the same way, and `log`
+#       takes, renews and releases it by itself (contracts/status.md, "Claims"; #101).
+#   factory-task release FOLDER [RUN-ID]
+#       Remove the caller's claim. No claim is fine; another run's is refused.
 #   factory-task last FOLDER
 #       Print the last status.md line (empty when there is none). Resume keys on it.
 #   factory-task rounds FOLDER
@@ -74,6 +81,47 @@ transcript_tokens() {
     | [.message.id // "", (.message.usage | (.input_tokens // 0) + (.output_tokens // 0)
         + (.cache_creation_input_tokens // 0) + (.cache_read_input_tokens // 0))] | @tsv
   ' "$@" 2>/dev/null | awk -F '\t' '{ s[$1 == "" ? NR : $1] = $2 } END { for (k in s) t += s[k]; if (t > 0) printf "%.0f", t }' || true
+}
+# Claims (#101). A claim is live for claim_ttl minutes after its file was last touched.
+claim_ttl=120
+session_id() { [[ ${CLAUDE_CODE_SESSION_ID:-} =~ ^[A-Za-z0-9_-]+$ ]] && printf '%s' "$CLAUDE_CODE_SESSION_ID" || true; }
+stale() { [ -n "$(find "$1" -mmin "+$claim_ttl" 2>/dev/null)" ]; }
+foreign_claim() { die "$1 is claimed by another run: $2 (run id, host, start time)"; }
+# Dies while another run's claim on FOLDER is live; renews RUN-ID's own claim. No RUN-ID: checks nothing.
+guard_claim() {
+  local held
+  [ -n "$2" ] || return 0
+  held=$(cat "$1/claim" 2>/dev/null) || return 0
+  if [ "${held%% *}" = "$2" ]; then touch -c "$1/claim"; return 0; fi
+  stale "$1/claim" || foreign_claim "$1" "$held"
+}
+# Makes RUN-ID the holder of FOLDER's claim, or dies.
+take_claim() {
+  local claim=$1/claim new id='' host='' since=''
+  guard_claim "$1" "$2"
+  new="$2 $(uname -n) $(date -u +%FT%TZ)"
+  if [ ! -e "$claim" ]; then
+    # noclobber creates the file atomically: of several runs, one succeeds.
+    (set -C; printf '%s\n' "$new" > "$claim") 2>/dev/null || die "cannot take the claim on $1"
+    return 0
+  fi
+  read -r id host since < "$claim" || true
+  [ "$id" != "$2" ] || return 0
+  # Stale. Only the run that makes the lock directory may replace it, and it looks again first.
+  # shortcut: a run killed inside these lines leaves the lock; expire it if that ever happens.
+  claim_lock=$1/claim.lock
+  mkdir "$claim_lock" 2>/dev/null || die "another run is taking over the claim on $1 (if none is, remove $claim_lock)"
+  trap 'rm -f "$claim_lock/new"; rmdir "$claim_lock"' EXIT
+  guard_claim "$1" "$2"
+  printf '%s\n' "$new" > "$claim_lock/new"
+  mv -f "$claim_lock/new" "$claim" # a rename, so the claim is never missing
+  printf '%s\n' "ship done $(date -u +%FT%TZ) status.md claim taken over from $id ($host, since $since)" >> "$1/status.md"
+}
+release_claim() {
+  local held
+  held=$(cat "$1/claim" 2>/dev/null) || return 0
+  [ "${held%% *}" = "$2" ] || foreign_claim "$1" "$held"
+  rm -f "$1/claim"
 }
 # Checks `log` and `call` share: STEP, FILE, a one-line REASON.
 check_step_file_reason() {
@@ -217,8 +265,15 @@ case "$cmd" in
     [ -z "$cost" ] || fields="$fields cost=\$$cost"
     [ -z "$tokens" ] || fields="$fields tokens=$tokens"
     line="$step $state $now $file${fields}${reason:+ $reason}"
-    check_transition "$folder" "$line"
+    id=$(session_id)
+    guard_claim "$folder" "$id"
+    check_transition "$folder" "$line" # before taking a claim, so a refused line leaves it alone
+    [ -z "$id" ] || take_claim "$folder" "$id"
     printf '%s\n' "$line" >> "$folder/status.md"
+    # A stopped run waits for a person, and any session may pick up the answer.
+    if [ -n "$id" ]; then
+      case "$step $state" in *" stopped"|"retro done") release_claim "$folder" "$id" ;; esac
+    fi
     printf '%s\n' "$line"
     ;;
   call)
@@ -242,6 +297,7 @@ case "$cmd" in
     # Fields come only from flags; source= is kept for a later hook writer.
     case "$reason" in model=*|source=*) die "reason must not start with model= or source=" ;; esac
     line="$step $kind $(date -u +%FT%TZ) $name $file${model:+ model=$model}${reason:+ $reason}"
+    guard_claim "$folder" "$(session_id)"
     printf '%s\n' "$line" >> "$folder/calls.log"
     printf '%s\n' "$line"
     ;;
@@ -289,6 +345,13 @@ case "$cmd" in
         exit bad
       }
     ' "$folder/status.md" "$calls"
+    ;;
+  claim|release)
+    [ $# -ge 1 ] && [ $# -le 2 ] || die "usage: factory-task $cmd FOLDER [RUN-ID]"
+    [ -f "$1/status.md" ] || die "no status.md in $1"
+    id=${2:-$(session_id)}
+    [ -n "$id" ] && [[ $id != *[[:space:]]* ]] || die "$cmd needs a one-word RUN-ID; there is no session id to use"
+    if [ "$cmd" = claim ]; then take_claim "$1" "$id"; cat "$1/claim"; else release_claim "$1" "$id"; fi
     ;;
   last)
     [ $# -eq 1 ] || die "usage: factory-task last FOLDER"
@@ -357,6 +420,7 @@ case "$cmd" in
     [ -d "$src" ] || die "no task folder at $src"
     [ -f "$src/status.md" ] || die "no status.md in $src"
     [ ! -e "$dst" ] || die "target exists, not overwriting: $dst"
+    guard_claim "$src" "$(session_id)"
     want=$(last_line "$src")
     [ -n "$want" ] || die "status.md in $src is empty; nothing to check the move against"
     if [ ! -e "$base" ]; then mkdir -p "$base"; printf '*\n' > "$base/.gitignore"; fi
@@ -364,5 +428,5 @@ case "$cmd" in
     [ -f "$dst/status.md" ] && [ "$(last_line "$dst")" = "$want" ] || die "moved, but $dst/status.md does not end with: $want"
     (cd "$dst" && pwd)
     ;;
-  *) die "usage: factory-task [-C DIR] path SLUG [BASE] | log [--cost USD] [--tokens N] FOLDER STEP STATE FILE [REASON...] | call [--model M] FOLDER STEP KIND NAME FILE [REASON...] | calls --check FOLDER | last FOLDER | rounds FOLDER | durations FOLDER | cost FOLDER | move SLUG FROM TO [BASE]" ;;
+  *) die "usage: factory-task [-C DIR] path SLUG [BASE] | log [--cost USD] [--tokens N] FOLDER STEP STATE FILE [REASON...] | call [--model M] FOLDER STEP KIND NAME FILE [REASON...] | calls --check FOLDER | claim FOLDER [RUN-ID] | release FOLDER [RUN-ID] | last FOLDER | rounds FOLDER | durations FOLDER | cost FOLDER | move SLUG FROM TO [BASE]" ;;
 esac

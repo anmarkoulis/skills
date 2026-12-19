@@ -11,7 +11,7 @@ Each topic has its own file; a step reads only the ones it links.
 | Topic | File |
 |---|---|
 | Task folder: where it lives, what it holds, moving it home | [task-folder.md](task-folder.md) |
-| `status.md`: line format, the script, order and stops, durations, tokens, cost, loop cap | [status.md](status.md) |
+| `status.md`: line format, the script, order and stops, claims, durations, tokens, cost, loop cap | [status.md](status.md) |
 | `calls.log`: what each step called, `calls --check` | [calls-log.md](calls-log.md) |
 | Stops: continue / change / stop here | [stops.md](stops.md) |
 | Results: verdicts, evidence rules, step report | [results.md](results.md) |
