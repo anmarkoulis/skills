@@ -7,7 +7,7 @@ description: Use once per repo, before the first anmarkoulis:ship run or when it
 
 Declares a repo's layers and scaffolds their variant skills. Writes the `factory layers:` line and
 `.claude/skills/<prefix>-<step>/SKILL.md` files (Claude Code's project skill folder; another harness: its own); nothing else, and nothing without a yes. Layers, variants and
-the Overrides table: [../../../contracts/README.md](../../../contracts/README.md). The skills it scaffolds for are
+the Overrides table: [layers](../../../contracts/layers.md). The skills it scaffolds for are
 every `SKILL.md` two directories up (`skills/*/*/`) whose Override points table has a point.
 
 ## 1. Layers
@@ -43,7 +43,7 @@ For each layer, ask which steps it varies. For each chosen step:
 
    Any skill with override points can get a variant, `tracker`, `delegate` and `deep-review` included; it
    applies wherever that skill runs, in `ship` or on its own. A `replace` row gets a section below
-   the table holding the mechanics ([variant skills](../../../contracts/README.md#variant-skills)).
+   the table holding the mechanics ([variant skills](../../../contracts/layers.md#variant-skills)).
 
 3. A core skill whose table says none gets no variant; say so.
 

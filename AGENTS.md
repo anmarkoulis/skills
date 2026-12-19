@@ -8,9 +8,10 @@ Plugin agents go in `agents/` at the root. Skills for working on this repo itsel
 
 ## Editing a skill
 
-- [contracts/README.md](contracts/README.md) is the single source of truth for the task folder, `status.md`,
-  stops, verdicts, layers and override points. Change a shared rule there, and only there.
-- A step's procedure lives in that step's skill. `ship` holds order, stops, loops and `status.md`, nothing else.
+- [contracts/](contracts/README.md) is the single source of truth for the task folder, `status.md`,
+  stops, verdicts, layers and override points, one file per topic. Change a shared rule there, and only there.
+- A step's procedure lives in that step's skill. `ship` holds order, stops, loops and `status.md`, plus the T0
+  fast path ([ADR 19](docs/decisions/0019-token-cuts.md)).
 - Every core skill ends with its **Override points** table, with settled defaults
   ([ADR 3](docs/decisions/0003-override-points.md)).
 - Optional libraries (superpowers, mattpocock-skills) are accelerators: each step works without them

@@ -5,7 +5,7 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
-pointer='contracts/README.md#resolving-layers'
+pointer='contracts/layers.md#resolving-layers'
 
 # Prints each file whose Override points table has a row other than `none` and that lacks the pointer.
 scan() {
@@ -33,9 +33,46 @@ files=$(git ls-files -- 'skills/*SKILL.md')
 bad=$(scan $files)
 [ -z "$bad" ] || fail "override points without a link to $pointer:
 $bad"
-! grep -n "helper step" contracts/README.md README.md skills/factory/ship/SKILL.md skills/factory/setup/SKILL.md || fail "fixed helper list still named"
+! grep -n "helper step" contracts/*.md README.md skills/factory/ship/SKILL.md skills/factory/setup/SKILL.md || fail "fixed helper list still named"
 # The old order (personal above the repo, local else user) must not come back (#76).
-! grep -nE "come after the repo's|else (in )?\`~/\.claude/CLAUDE\.md\`" contracts/README.md README.md \
+! grep -nE "come after the repo's|else (in )?\`~/\.claude/CLAUDE\.md\`" contracts/*.md README.md \
   skills/factory/setup/SKILL.md || fail "old layer order still stated"
-grep -q 'core < user < repo < local' contracts/README.md || fail "contract does not state the layer order"
+grep -q 'core < user < repo < local' contracts/layers.md || fail "contract does not state the layer order"
+# Split contract (#99): topic files exist, nothing links a README anchor, every anchor link resolves.
+for t in task-folder status calls-log stops results layers; do
+  [ -f "contracts/$t.md" ] || fail "contracts/$t.md missing"
+done
+md=$(git ls-files --cached --others --exclude-standard -- '*.md') # untracked too: new files count
+# shellcheck disable=SC2086 # paths have no spaces
+! grep -n 'contracts/README\.md#' $md || fail "link to a contracts/README.md anchor"
+# GitHub heading slug: lowercase, drop all but letters, digits, space, - and _, spaces to -.
+slugs() { sed -n 's/^#\{1,6\} //p' "$1" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9 _-]//g; s/ /-/g'; }
+broken=""
+for f in $md; do
+  case $f in evals/fixture/*|CHANGELOG.md) continue ;; esac
+  while IFS= read -r link; do
+    target=${link%%#*}; anchor=${link#*#}
+    case $target in http*) continue ;; esac
+    [ -n "$target" ] && path="$(dirname "$f")/$target" || path=$f
+    [ -f "$path" ] && slugs "$path" | grep -x -- "$anchor" >/dev/null || broken="$broken
+$f: $link"
+  done < <(grep -o '](\([^)#]*\.md\)\{0,1\}#[^)]*)' "$f" | sed 's/^](//; s/)$//')
+done
+[ -z "$broken" ] || fail "anchor links that do not resolve:$broken"
+
+# Workers read a brief, never a whole step skill (#99).
+for a in task-reviewer:review/reviewer-brief bug-diagnoser:debugging/diagnoser-brief \
+  qa-runner:qa-tests/runner-brief manual-tester:manual-test/tester-brief; do
+  agent=agents/${a%%:*}.md; brief=skills/factory/${a#*:}.md
+  [ -f "$brief" ] || fail "$brief missing"
+  grep -q "${a#*:}\.md" "$agent" || fail "$agent does not name $brief"
+done
+! grep -n 'Read the skill\|calling skill' agents/*.md || fail "an agent still reads a step skill"
+
+# Model per tier (#99) and the T0 fast path (#99).
+grep -q 'role@T' skills/factory/delegate/SKILL.md || fail "delegate has no model per tier"
+grep -q 'fast-path\.md' skills/factory/ship/SKILL.md || fail "ship does not link the fast path"
+for l in 'understand skipped' 'plan done' 'build done' 'review done' 'verify done' 'retro done'; do
+  grep -q "$l" skills/factory/ship/fast-path.md 2>/dev/null || fail "fast-path.md lacks '$l'"
+done
 echo "layers: ok"

@@ -6,11 +6,11 @@ description: Use as the first step of anmarkoulis:ship, or on its own when start
 # intake
 
 Know what the work is before touching it. Creates the task folder, writes no code, ends at the intake stop.
-Contracts (task folder, `status.md`, stops): [../../../contracts/README.md](../../../contracts/README.md). `ft` means
+Contracts (task folder, `status.md`, stops): [task-folder](../../../contracts/task-folder.md), [status](../../../contracts/status.md), [stops](../../../contracts/stops.md). `ft` means
 `bash <plugin root>/contracts/factory-task`; the plugin root is three directories above this skill's base
 directory.
 
-**Layers:** resolve them first ([resolving layers](../../../contracts/README.md#resolving-layers)).
+**Layers:** resolve them first ([resolving layers](../../../contracts/layers.md#resolving-layers)).
 
 ## 1. Which ticket, and where
 
@@ -87,7 +87,7 @@ so. Then write `decisions.md`:
 ## Stop
 
 Log `ft log <folder> intake stopped decisions.md awaiting answer` and summarise in a few lines: ticket, flags,
-workspace, confidence; that summary is part of the [step report](../../../contracts/README.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
+workspace, confidence; that summary is part of the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 `ship` decides from the tier whether to wait for an answer here. On "change", edit the files, log
 `ft log <folder> intake changed decisions.md <what changed>`, and stop again.
 

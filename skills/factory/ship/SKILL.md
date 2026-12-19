@@ -6,20 +6,19 @@ description: 'Use when taking a ticket or a described piece of work from start t
 # ship
 
 The factory's orchestrator. It owns the order of the steps, the stops, the loops and `status.md`, and nothing
-else: every step's procedure lives in that step's skill. The shared rules (task folder, `status.md` lines,
-stops, verdicts, layers, override points) are in [../../../contracts/README.md](../../../contracts/README.md). Read it
-before the first step. `ft` below means `bash <plugin root>/contracts/factory-task`, by its absolute path; the plugin root
+else: every step's procedure lives in that step's skill, except the T0 [fast path](fast-path.md). The shared rules
+are in [contracts/](../../../contracts/README.md), one file per topic; read a topic when a line here links it. `ft` below means `bash <plugin root>/contracts/factory-task`, by its absolute path; the plugin root
 is three directories above this skill's base directory.
 
 ## Start
 
 1. **New run or resume?** If the user names a task folder, or `.factory/*/status.md` (or the layer's task
    folder location) holds one whose slug matches the request, resume it (below). Otherwise start at intake.
-2. **Layers.** Read the layer lines as [layers](../../../contracts/README.md#layers) says. Once the task
+2. **Layers.** Read the layer lines as [layers](../../../contracts/layers.md#layers) says. Once the task
    folder exists, log
    `ft log <folder> ship done status.md "layers: <prefix> (<level>) < … or none (from <file>; …)"`, for example
    `layers: am (user) < sk (repo) (from ~/.claude/CLAUDE.md; AGENTS.md)`.
-   Then resolve ship's own points ([resolving layers](../../../contracts/README.md#resolving-layers)).
+   Then resolve ship's own points ([resolving layers](../../../contracts/layers.md#resolving-layers)).
 3. **Resolution table.** For every skill of this plugin whose Override points table has a point, list which
    skills were found: the core skill plus each declared layer's `<prefix>-<skill>` that exists, for example
    `verify: anmarkoulis:verify + shop-verify` or `tracker: anmarkoulis:tracker (no layer variant)`. A missing variant means the core default applies. Print the
@@ -29,15 +28,15 @@ is three directories above this skill's base directory.
 
 ## Running a step
 
-1. **Run the core step:** log its [call line](../../../contracts/README.md#callslog)
+1. **Run the core step:** log its [call line](../../../contracts/calls-log.md#callslog)
    (`ft call <folder> <step> skill anmarkoulis:<step> -`), then invoke `anmarkoulis:<step>` with the Skill tool
    and give it the task folder's absolute path, the tier and the `layers:` line. The step resolves and applies its own variants, and hands the line to
-   any skill it calls ([resolving layers](../../../contracts/README.md#resolving-layers)).
+   any skill it calls ([resolving layers](../../../contracts/layers.md#resolving-layers)).
    If `anmarkoulis:<step>` is not in the session's skills but `<plugin root>/skills/factory/<step>/SKILL.md`
    exists, follow that file as the step and log
    `ft log <folder> ship done status.md "fallback: factory skills read from disk (plugin not loaded)"`.
 2. **Check the step report:** after the step returns, check that it printed its
-   [step report](../../../contracts/README.md#step-report). When it did not, print it yourself, starting from
+   [step report](../../../contracts/results.md#step-report). When it did not, print it yourself, starting from
    the step's last `status.md` line (`ft last <folder>`), before the next ask or step. Never print it twice.
    Write one for `simplify` too.
 
@@ -63,6 +62,9 @@ that path from then on.
 - A step whose skill is not installed is logged `ft log <folder> <step> skipped - <skill> not available` and
   `ft call <folder> <step> skill <skill> - skipped: not available`, and the run
   continues; the next step works from what exists. Never improvise a missing step's procedure.
+- **T0 fast path.** At T0, once `tier` is done, follow [fast-path.md](fast-path.md) for understand, plan, build,
+  review, verify and retro instead of invoking their skills; finalize still runs `anmarkoulis:finalize`. A re-tier
+  to T1 or T2 leaves it: the next step runs its full skill.
 - **Re-tier** after understand when the root cause or the spec changes the size or risk: run `anmarkoulis:tier`
   again before plan.
 - **Simplify**: before touching anything, list the test cases that cover the changed code
@@ -73,12 +75,12 @@ that path from then on.
 - **Review comes before verify.** A failed review or verify loops to build, and the whole review → verify path
   runs again. **Verify after every build round**, and again if any production line changed after a run.
 - **Loop cap.** Before any loop goes to build, check the cap and the repeated finding, and stop when either
-  trips ([loop cap](../../../contracts/README.md#loop-cap)). The stop runs at every tier.
+  trips ([loop cap](../../../contracts/status.md#loop-cap)). The stop runs at every tier.
 - **Retro runs even when the work stopped early.**
 
 ## Stops
 
-The tier decides which stops are active ([stops.md](stops.md)). At an active stop, follow the [stop contract](../../../contracts/README.md#stops):
+The tier decides which stops are active ([stops.md](stops.md)). At an active stop, follow the [stop contract](../../../contracts/stops.md#stops):
 show the file, ask **continue / change / stop here**. At an inactive stop, log
 `ft log <folder> <step> done <file> <reason>`, print the step report and continue. Asks inside a step are never skipped.
 
@@ -88,7 +90,7 @@ showing `decisions.md` and `tier.md` together.
 ## Resume
 
 Read `ft last <folder>`, key on its step and state (the first matching row wins), and say which line you
-resumed from. If the file the line names is missing, re-run that step instead of showing it.
+resumed from. At T0, a step the table names is re-entered in [fast-path.md](fast-path.md). If the file the line names is missing, re-run that step instead of showing it.
 
 | Last line | Continue at |
 |---|---|

@@ -7,10 +7,10 @@ description: Use as the understand step of anmarkoulis:ship, after intake and ti
 
 Routes by ticket type and writes nothing of its own beyond `decisions.md` lines: `debugging` writes
 `combined.md`, `spec` writes `spec.md` and `spec-questions.md`. No code edits. Contracts:
-[../../../contracts/README.md](../../../contracts/README.md). `ft` means `bash <plugin root>/contracts/factory-task`;
+[status](../../../contracts/status.md). `ft` means `bash <plugin root>/contracts/factory-task`;
 the plugin root is three directories above this skill's base directory.
 
-**Layers:** resolve them first ([resolving layers](../../../contracts/README.md#resolving-layers)).
+**Layers:** resolve them first ([resolving layers](../../../contracts/layers.md#resolving-layers)).
 
 **Inputs:** the task folder (`ticket.md`, `context.md`, `decisions.md`), the tier. Load the **domain skills**
 before routing.
@@ -53,7 +53,7 @@ Log `ft log <folder> understand stopped <combined.md|spec.md> awaiting answer` w
 otherwise `ft log <folder> understand done <combined.md|spec.md> <what was found or decided>`. When `debugging` or `spec`
 stopped: log `ft log <folder> understand stopped <its file> <reason>`.
 
-Then print the [step report](../../../contracts/README.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next). The verdict is part of it.
+Then print the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next). The verdict is part of it.
 
 ## Override points
 

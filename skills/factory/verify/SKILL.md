@@ -7,11 +7,11 @@ description: Use as the verify step of anmarkoulis:ship, after review and after 
 
 Prove the change works and say what is not proven. Writes `verify.md`, `gaps.md` and logs under `verify/`.
 Never reports a pass without the command and its output. Never edits production code: a failure goes back to
-build. Contracts and evidence rules: [../../../contracts/README.md](../../../contracts/README.md).
+build. Contracts and evidence rules: [status](../../../contracts/status.md), [results](../../../contracts/results.md).
 `ft` means `bash <plugin root>/contracts/factory-task`; the plugin root is three directories above this skill's
 base directory.
 
-**Layers:** resolve them first ([resolving layers](../../../contracts/README.md#resolving-layers)).
+**Layers:** resolve them first ([resolving layers](../../../contracts/layers.md#resolving-layers)).
 
 ## 1. Regression map, always first
 
@@ -60,7 +60,7 @@ staging, production data). Add items found but out of scope, one line each.
 - A failure: verdict `flawed`, log `ft log <folder> verify loop verify.md →build <failing command, in short>`.
 - Something only a person can check: verdict `manual`, stop and ask.
 
-Then print the [step report](../../../contracts/README.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
+Then print the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 
 ## Override points
 

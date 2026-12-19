@@ -6,14 +6,14 @@ description: Use as the last step of anmarkoulis:ship, also when the work stoppe
 # retro
 
 Turns a task folder into `retro.md` and `skill-fixes.md`, and into edits only with approval. It never edits a
-skill, agent or check on its own. Contracts: [../../../contracts/README.md](../../../contracts/README.md).
+skill, agent or check on its own. Contracts: [status](../../../contracts/status.md), [calls-log](../../../contracts/calls-log.md).
 `ft` means `bash <plugin root>/contracts/factory-task`; the plugin root is three directories above this skill's
 base directory.
 
-**Layers:** resolve them first ([resolving layers](../../../contracts/README.md#resolving-layers)).
+**Layers:** resolve them first ([resolving layers](../../../contracts/layers.md#resolving-layers)).
 
-Depth by tier: T0 only when something caused friction (otherwise log `ft log <folder> retro skipped - T0, no friction`);
-T1 short; T2 full, with checks proposed.
+Depth by tier: T0 is one `retro done` line in `ship`'s [fast path](../ship/fast-path.md), and this skill runs only
+when offered there for friction; T1 short; T2 full, with checks proposed.
 
 ## 1. Read the folder
 
@@ -58,7 +58,7 @@ Three tables; write "none" under an empty one:
 
 First print every row in full: id, the file by its absolute path, the exact edit and why. Then one
 multi-select question whose options each carry the row's id and its edit in short, nothing pre-selected,
-and a last option **Apply nothing** ([stop contract](../../../contracts/README.md#stops)). Rows that do not fit
+and a last option **Apply nothing** ([stop contract](../../../contracts/stops.md#stops)). Rows that do not fit
 beside it (the question tool takes at most 4 options) go in further questions of the same shape. No rows: skip it. Then, for the selected rows only:
 
 - Back up each file to `<task folder>/backup/<path>` before editing. Edit skills with
@@ -74,7 +74,7 @@ Do not commit, push or change anything outside the task folder and the approved 
 ## Done
 
 Log `ft log <folder> retro done retro.md <lessons in one line>`, or `ft log <folder> retro stopped skill-fixes.md awaiting approval` when the user
-stopped before answering. Then print the [step report](../../../contracts/README.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
+stopped before answering. Then print the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 
 ## Override points
 
