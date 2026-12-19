@@ -98,4 +98,13 @@ grep -q 'fast-path\.md' skills/factory/ship/SKILL.md || fail "ship does not link
 for l in 'understand skipped' 'plan done' 'build done' 'review done' 'verify done' 'retro done'; do
   grep -q "$l" skills/factory/ship/fast-path.md 2>/dev/null || fail "fast-path.md lacks '$l'"
 done
+# Dark runs (#104): ship reads dark.md, finalize's switch is off by default, the launch command is complete.
+dark=skills/factory/ship/dark.md
+grep -q '(dark\.md)' skills/factory/ship/SKILL.md || fail "ship does not link dark.md"
+grep -Eq '^\| unattended \| .off.:.*T0 only' skills/factory/finalize/SKILL.md || fail "finalize has no unattended point, off by default, T0 only"
+launch=$(grep '^ *claude -p ' "$dark" 2>/dev/null) || fail "no launch command in $dark"
+for w in '/anmarkoulis:ship' '--permission-prompts none' '--max-budget-usd'; do
+  case $launch in *"$w"*) ;; *) fail "launch command lacks $w" ;; esac
+done
+case $launch in *--bare*) fail "launch command uses --bare" ;; esac
 echo "layers: ok"

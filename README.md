@@ -122,6 +122,18 @@ scaffolds the variants. The rules are in [contracts/layers.md](contracts/layers.
   on its own ([ADR 12](docs/decisions/0012-layers-wherever-a-table-exists.md)): an `acme-tracker` that replaces
   the mechanics with another tracker is what intake, plan, finalize and a standalone `deep-review` use.
 
+### Dark runs
+
+A T0 ticket can be finished with nobody watching, up to an open PR. It is off by default. To allow it, set the
+**unattended** row to `set: on` in a layer's `finalize` variant (`<prefix>-finalize`). `ship` then offers it after a T0
+tier; on your yes it prints a `claude -p` command for you to run. The run never merges, stops when it needs you or
+reaches its token cap, and puts its evidence in the PR body
+([ADR 23](docs/decisions/0023-dark-runs.md)).
+
+Switch it on only for repos you trust: `claude -p` runs the repo's hooks and connects its MCP servers without a trust
+prompt ([headless docs](https://code.claude.com/docs/en/headless)). Protect the default branch, so a push cannot
+reach it.
+
 ### Moving from your own end-to-end skill
 
 1. Run `/anmarkoulis:setup`: declare the layers and scaffold one variant per step you change, every row at

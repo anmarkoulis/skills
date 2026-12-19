@@ -5,7 +5,7 @@ At T0, after `tier` (intake's stop logged as inactive), `ship` follows this file
 ([ADR 19](../../../docs/decisions/0019-token-cuts.md)). It writes the same files and the same `status.md` step
 names, so a run resumes through `ship`'s resume table; at T0, the step the table names is re-entered here. A
 re-tier to T1 or T2 leaves the fast path: the next step runs its full skill. `finalize` still runs its own skill,
-with every ask. A stop that a layer or the user made active at T0 still runs after its step, as `ship`'s Stops
+with every ask; in a [dark run](dark.md), that file says what replaces each ask. A stop that a layer or the user made active at T0 still runs after its step, as `ship`'s Stops
 says. Rules: [status](../../../contracts/status.md), [results](../../../contracts/results.md).
 
 **Before the first step:** for each declared layer, lowest first, invoke `<prefix>-<step>` for each step this

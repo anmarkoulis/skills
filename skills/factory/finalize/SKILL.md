@@ -6,7 +6,8 @@ description: Use before committing, pushing or opening a PR for verified work ("
 # finalize
 
 Turns a verified working tree into a PR. Writes `pr-body.md` and records the PR url. Every commit, push, PR,
-ticket write and merge needs the user's yes, every time. A request to finalize is not that yes. Contracts:
+ticket write and merge needs the user's yes, every time. A request to finalize is not that yes. The one exception is
+a dark run ([Unattended](#unattended)). Contracts:
 [status](../../../contracts/status.md), [stops](../../../contracts/stops.md), [results](../../../contracts/results.md). `ft` means `bash <plugin root>/contracts/factory-task`;
 the plugin root is three directories above this skill's base directory.
 
@@ -57,6 +58,23 @@ worktree: `ft move <slug> <worktree> <main checkout> [<location>]` (the main che
 list` entry), and only when it succeeds `git worktree remove <worktree>` and `git branch -D <branch>`. A failed
 move stops the cleanup; report it. A PR merged after finalize ends is caught by the next `intake`'s sweep.
 
+## Unattended
+
+Only when the **unattended** point is `on`, the tier is T0 and `ft dark <folder>` prints `dark:` with exit 0. Anything
+else: ask as above. The `dark:` line is then the user's yes for this ticket's commits, pushes and PR, so sections 2
+and 3 run without asking. Everything else in them holds: the checks of section 1, files staged by name, never the
+default branch.
+
+- **PR body:** the ticket link, `Closes #<id>` unless `decisions.md` says the issue stays open, and a **Dark run** section (after the PR template's own sections, when there is one)
+  that a reviewer can judge without the task folder: the `dark:` line; the tier reasoning from `tier.md`; the failing,
+  then the passing test output (`impl/red<N>.log`, `impl/green<N>.log`, the lines that matter); each verify command with
+  its result; every review finding and whether it was fixed or dropped, marked as a self-review; the gaps; the tokens
+  used (`ft dark`). Copy no secret or private path from a log.
+- **CI:** follow it as section 4 says. A failure the change caused loops to build and the fix is pushed to the same
+  branch; any other failure goes to `question.md` ([nobody to answer](../../../contracts/stops.md#nobody-to-answer)).
+- **Never:** merge, whatever the **merge policy** says; write to the ticket or move its state (a scope change goes in
+  the PR body); run the cleanup.
+
 ## Done
 
 Log `ft log <folder> finalize stopped pr-body.md awaiting answer` when the tier has a PR stop, otherwise
@@ -68,7 +86,8 @@ Then print the [step report](../../../contracts/results.md#step-report) (a plain
 | Point | Default | Allowed |
 |---|---|---|
 | git workflow | plain git and `gh`, branch from `decisions.md` | `replace` |
-| merge policy | a person merges (T2 always) | `set` (T0 and T1 only) |
+| merge policy | a person merges (T2 always, and every dark run) | `set` (T0 and T1 only) |
+| unattended | `off`: every commit, push and PR is asked | `set` (`on`, T0 only): `ship` may offer a [dark run](../ship/dark.md) |
 | ticket states | none | `set` |
 | cleanup commands | after the merge: `ft move` the task folder home, then remove the worktree and branch | `set` |
 | PR template | the repo's `.github/PULL_REQUEST_TEMPLATE.md`, else none (the shape above) | `set` |
