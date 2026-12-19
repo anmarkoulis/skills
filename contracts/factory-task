@@ -116,14 +116,16 @@ take_claim() {
   fi
   read -r id host since < "$claim" || true
   [ "$id" != "$2" ] || return 0
-  # Stale. Only the run that makes the lock directory may replace it, and it looks again first.
+  # Stale. Only the run that creates the lock file may replace it, and it looks again first.
+  # Not mkdir: with uutils coreutils (Ubuntu 26.04) several runs can create the same directory (#119).
   # shortcut: a run killed inside these lines leaves the lock; expire it if that ever happens.
   claim_lock=$1/claim.lock
-  mkdir "$claim_lock" 2>/dev/null || die "another run is taking over the claim on $1 (if none is, remove $claim_lock)"
-  trap 'rm -f "$claim_lock/new"; rmdir "$claim_lock"' EXIT
+  (set -C; : > "$claim_lock") 2>/dev/null || die "another run is taking over the claim on $1 (if none is, remove $claim_lock)"
+  trap 'rm -f "$claim_lock"' EXIT
   guard_claim "$1" "$2"
-  printf '%s\n' "$new" > "$claim_lock/new"
-  mv -f "$claim_lock/new" "$claim" # a rename, so the claim is never missing
+  printf '%s\n' "$new" > "$claim_lock"
+  mv -f "$claim_lock" "$claim" # a rename, so the claim is never missing
+  trap - EXIT # the lock is gone; a later one is another run's
   printf '%s\n' "ship done $(date -u +%FT%TZ) status.md claim taken over from $id ($host, since $since)" >> "$1/status.md"
 }
 release_claim() {

@@ -561,6 +561,14 @@ race() {
 race
 for _ in 1 2 3 4 5; do age; sed -i.bak 's/^[^ ]*/gone/' "$cl/claim"; age; race; done
 [ ! -e "$cl/claim.lock" ] || fail "takeover left files behind"
+# a held lock refuses a takeover even when `mkdir` lets everyone in, as uutils coreutils' does in a race (#119)
+mkdir "$tmp/bin"; printf '#!/bin/sh\nexit 0\n' > "$tmp/bin/mkdir"; chmod +x "$tmp/bin/mkdir"
+age; was=$(cat "$cl/claim")
+for make in mkdir touch; do
+  "$make" "$cl/claim.lock"; PATH="$tmp/bin:$PATH" no as five claim "$cl"
+  [ "$(cat "$cl/claim")" = "$was" ] && [ -e "$cl/claim.lock" ] || fail "takeover ignored a held lock ($make)"
+  rm -r "$cl/claim.lock"
+done
 
 # recap (#103): ticket, tier, one line per step, links, code; read-only.
 r=$(mktemp -d); trap 'rm -rf "$tmp" "$r"' EXIT
