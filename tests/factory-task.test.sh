@@ -248,11 +248,12 @@ cfg="$tmp/cfg"; mkdir -p "$cfg/projects/-x/sid/subagents"
   u 2020-01-01T00:00:02.000Z m2 10 20 30 40; } > "$cfg/projects/-x/sid.jsonl"
 u 2020-01-01T00:00:03.000Z s1 100 200 300 400 > "$cfg/projects/-x/sid/subagents/agent-a.jsonl"
 tk=$(bash "$ft" -C "$tmp" path tokens)
-seed() { echo "intake done 2020-01-01T00:00:00Z decisions.md seeded" > "$tk/status.md"; }
+seed() { rm -f "$tk/claim"; echo "intake done 2020-01-01T00:00:00Z decisions.md seeded" > "$tk/status.md"; }
 if command -v jq >/dev/null; then
   seed; CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid bash "$ft" log "$tk" tier done tier.md T1 >/dev/null
   [ "$(bash "$ft" last "$tk" | nt)" = "tier done T tier.md tokens=1110 T1" ] || fail "transcript tokens: $(bash "$ft" last "$tk")"
-  bash "$ft" cost "$tk" | grep -Eq '^tier +not checked +1110$' || { bash "$ft" cost "$tk"; fail "cost sums transcript tokens"; }
+  # not grep -q: it closes the pipe early, and pipefail then fails the check at random
+  bash "$ft" cost "$tk" | grep -E '^tier +not checked +1110$' >/dev/null || { bash "$ft" cost "$tk"; fail "cost sums transcript tokens"; }
 elif [ -n "${CI:-}" ]; then fail "jq missing in CI: transcript tokens not tested"
 else echo "skipped: transcript tokens (no jq)"; fi
 seed; CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid bash "$ft" log --tokens 5k "$tk" tier done tier.md T1 >/dev/null
@@ -262,7 +263,7 @@ miss() { ok "$@"; [ "$(bash "$ft" last "$tk" | nt)" = "tier done T tier.md T1: m
 seed; CLAUDE_CONFIG_DIR=$cfg miss bash "$ft" log "$tk" tier done tier.md T1: miss
 seed; CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=nofile miss bash "$ft" log "$tk" tier done tier.md T1: miss
 seed; CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID='*' miss bash "$ft" log "$tk" tier done tier.md T1: miss
-echo "intake done 2026-11-22 decisions.md date-only" > "$tk/status.md"
+rm -f "$tk/claim"; echo "intake done 2026-11-22 decisions.md date-only" > "$tk/status.md"
 CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid miss bash "$ft" log "$tk" tier done tier.md T1: miss
 echo "intake done 2021-01-01T00:00:00Z decisions.md after-all" > "$tk/status.md"
 CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid miss bash "$ft" log "$tk" tier done tier.md T1: miss
@@ -420,5 +421,69 @@ printf '%s\n' "plan stopped 2026-12-19T10:00:00Z plan.md cost=\$1 tokens=5k awai
 ok bash "$ft" log --cost 0.1 --tokens 5k "$o" plan done plan.md "user: continue"
 begin relative T0
 (cd "$(dirname "$ft")" && ok bash factory-task -C "$tmp" log "$o" understand skipped ticket.md T0 fast path)
+
+# Claims (#101): one live run per folder. `as ID CMD...` runs the script as that session.
+as() { local id=$1; shift; CLAUDE_CODE_SESSION_ID=$id bash "$ft" "$@"; }
+age() { touch -t 202001010000 "$cl/claim"; }
+holds() { [ "$(awk '{ print $1 }' "$cl/claim" 2>/dev/null)" = "$1" ] || fail "claim not held by '$1': $(cat "$cl/claim" 2>&1)"; }
+refused() { # CMD...: exit 2, names the holder, writes nothing
+  local out rc=0 was; was=$(cat "$cl/status.md" "$cl/calls.log" "$cl/claim")
+  out=$("$@" 2>&1) || rc=$?
+  [ "$rc" -eq 2 ] || fail "expected exit 2, got $rc: $*"
+  case "$out" in *"claimed by another run: one "*) ;; *) fail "refusal does not name the holder: $out" ;; esac
+  [ "$(cat "$cl/status.md" "$cl/calls.log" "$cl/claim")" = "$was" ] || fail "a refused command wrote something: $*"
+}
+cl=$(bash "$ft" -C "$tmp" path claims)
+no bash "$ft" claim "$cl"
+no bash "$ft" claim "$cl" "two words"
+no bash "$ft" claim "$tmp/nowhere" one
+line=$(as one claim "$cl")
+[[ $line =~ ^one\ [^\ ]+\ [0-9-]{10}T[0-9:]{8}Z$ ]] && [ "$line" = "$(cat "$cl/claim")" ] || fail "claim line: $line"
+[ ! -s "$cl/status.md" ] || fail "a plain claim wrote status.md"
+echo "one host 2020-01-01T00:00:00Z" > "$cl/claim"; age
+[ "$(bash "$ft" claim "$cl" one)" = "one host 2020-01-01T00:00:00Z" ] || fail "renewing changed the claim"
+[ -z "$(find "$cl/claim" -mmin +120)" ] || fail "claim by the holder did not renew"
+ok as one log "$cl" intake stopped decisions.md awaiting answer
+[ ! -e "$cl/claim" ] || fail "stopped did not release"
+ok as one call "$cl" intake skill anmarkoulis:intake -
+[ ! -e "$cl/claim" ] || fail "call took a free claim"
+ok as one log "$cl" tier done tier.md T0: x
+holds one
+refused as two claim "$cl"
+refused bash "$ft" claim "$cl" two
+refused as two log "$cl" intake done decisions.md x
+refused as two log "$cl" build done impl/status.md out of order too
+refused as two call "$cl" intake skill anmarkoulis:intake -
+mkdir "$tmp/to"; refused as two move claims "$tmp" "$tmp/to"
+no as two release "$cl"; holds one
+ok bash "$ft" log "$cl" intake done decisions.md no session id
+age; ok bash "$ft" call "$cl" tier skill anmarkoulis:tier -
+[ -n "$(find "$cl/claim" -mmin +120)" ] || fail "a call without a session id renewed the claim"
+ok as one call "$cl" tier skill anmarkoulis:tier -
+[ -z "$(find "$cl/claim" -mmin +120)" ] || fail "call by the holder did not renew"
+ok as one move claims "$tmp" "$tmp/to"; cl="$tmp/to/.factory/claims"; holds one
+ok as one release "$cl"; [ ! -e "$cl/claim" ] || fail "release kept the claim"
+ok as one release "$cl"
+# stale: release still refuses a foreign one; claim and log take it over and say so
+echo "one host 2020-01-01T00:00:00Z" > "$cl/claim"; age
+no as two release "$cl"
+was=$(cat "$cl/status.md"); no as two log "$cl" build done impl/status.md out of order; holds one
+[ "$(cat "$cl/status.md")" = "$was" ] || fail "a line refused for order wrote a takeover"
+ok as two claim "$cl"; holds two
+[ "$(bash "$ft" last "$cl" | nt)" = "ship done T status.md claim taken over from one (host, since 2020-01-01T00:00:00Z)" ] || fail "takeover line: $(bash "$ft" last "$cl")"
+age; ok as three log "$cl" understand skipped ticket.md T0 fast path; holds three
+[ "$(tail -n 2 "$cl/status.md" | awk '{ print $1, $5, $9 }')" = "$(printf 'ship claim two\nunderstand T0 ')" ] || fail "log takeover: $(tail -n 2 "$cl/status.md")"
+ok as three log "$cl" retro done status.md no friction
+[ ! -e "$cl/claim" ] || fail "retro done did not release"
+# ten runs at once, on a free and on a stale claim: one winner, and the file names it
+race() {
+  local i; rm -f "$tmp"/won.*
+  for i in 1 2 3 4 5 6 7 8 9 10; do { as "r$i" claim "$cl" >/dev/null 2>&1 && : > "$tmp/won.r$i" || true; } & done; wait
+  set -- "$tmp"/won.*; [ $# -eq 1 ] && [ -e "$1" ] || fail "race winners: $*"
+  holds "${1##*.}"
+}
+race
+for _ in 1 2 3 4 5; do age; sed -i.bak 's/^[^ ]*/gone/' "$cl/claim"; age; race; done
+[ ! -e "$cl/claim.lock" ] || fail "takeover left files behind"
 
 echo "factory-task: all checks passed"

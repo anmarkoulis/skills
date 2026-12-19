@@ -14,6 +14,9 @@ is three directories above this skill's base directory.
 
 1. **New run or resume?** If the user names a task folder, or `.factory/*/status.md` (or the layer's task
    folder location) holds one whose slug matches the request, resume it (below). Otherwise start at intake.
+   Claim the folder before anything else is read or written in it, on a new run as soon as intake has created it:
+   `ft claim <folder>` ([claims](../../../contracts/status.md#claims)). Refused: show the holder it names and end
+   the run, writing nothing; never delete the claim yourself.
 2. **Layers.** Read the layer lines as [layers](../../../contracts/layers.md#layers) says. Once the task
    folder exists, log
    `ft log <folder> ship done status.md "layers: <prefix> (<level>) < … or none (from <file>; …)"`, for example
@@ -94,19 +97,19 @@ showing `decisions.md` and `tier.md` together.
 
 ## Resume
 
-Read `ft last <folder>`, key on its step and state (the first matching row wins), and say which line you
+Claim the folder first (Start, step 1). Then read `ft last <folder>`, key on its step and state (the first matching row wins), and say which line you
 resumed from. At T0, a step the table names is re-entered in [fast-path.md](fast-path.md). If the file the line names is missing, re-run that step instead of showing it.
 
 | Last line | Continue at |
 |---|---|
 | none | intake |
-| `ship stopped … loop cap <N> reached` or `… repeat finding …` | the loop cap stop: show the rounds, ask again |
+| `ship stopped … loop cap <N> reached` or `… repeat finding …` | the loop cap stop: show the rounds, log the line again, ask again |
 | `ship stopped … loop cap <N>: stopped by user` | retro |
 | `ship …` | apply this table to the last non-`ship` line |
 | `debugging …` or `spec …` | re-run understand (it reuses the files that exist) |
 | `qa-tests …` or `manual-test …` | re-run verify (it reuses the files that exist) |
-| `<step> stopped … awaiting answer` | that stop: show the file, ask again |
-| `<step> stopped` with any other reason | show the reason, ask, then re-run that step |
+| `<step> stopped … awaiting answer` | that stop: show the file, log the line again (it releases the claim, so any session can answer), ask again |
+| `<step> stopped` with any other reason | show the reason, log the line again, ask, then re-run that step |
 | `<step> changed` | re-run that step, then its stop |
 | `<review\|verify\|finalize> loop` | the loop cap check, then build, round N+1 |
 | `build done` | simplify (first round, from T1) or review (T0, or later rounds) |

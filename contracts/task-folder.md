@@ -16,13 +16,14 @@ bash <this folder>/factory-task move <slug> <from root> <to root> [<base>]
   is born there and never moves in.
 - A task folder leaves a worktree only through `factory-task move`, to the main checkout (the first
   `git worktree list` entry), before the worktree is removed: `git worktree remove` deletes the ignored folder
-  without a warning. `move` refuses a missing source, a source without `status.md` or with an empty one, and an
+  without a warning. `move` refuses a folder another live run has claimed, a missing source, a source without `status.md` or with an empty one, and an
   existing target, and checks that `status.md`'s last line arrived ([ADR 13](../docs/decisions/0013-task-folders-move-home.md)).
 
 | File | Written by | Content |
 |---|---|---|
 | `status.md` | every step | one line per event ([status.md](status.md)) |
 | `calls.log` | `ship`, every skill with layers, `delegate`, any step that calls or skips a call | one line per call ([calls-log.md](calls-log.md)) |
+| `claim` | `factory-task` | the run that holds the folder ([claims](status.md#claims)); absent when free |
 | `context.md` | intake | summary, related items, prior work; mismatch flags at the top |
 | `ticket.md`, `raw/` | intake via `tracker` | ticket summary; untouched tool output |
 | `decisions.md` | intake, later steps | decided / rejected / confidence with the named missing piece |
