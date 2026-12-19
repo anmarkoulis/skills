@@ -1,3 +1,9 @@
+## [0.21.0](https://github.com/anmarkoulis/skills/compare/v0.20.0...v0.21.0) (2026-12-19)
+
+### Features
+
+* cut token use with a T0 fast path and a split contract ([#113](https://github.com/anmarkoulis/skills/issues/113)) ([6e84972](https://github.com/anmarkoulis/skills/commit/6e849724674851f05a2d824c051b011bc67ecc1e)), closes [#99](https://github.com/anmarkoulis/skills/issues/99)
+
 ## [0.20.0](https://github.com/anmarkoulis/skills/compare/v0.19.0...v0.20.0) (2026-12-18)
 
 ### Features
