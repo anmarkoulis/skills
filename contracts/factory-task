@@ -14,7 +14,11 @@
 #       session used since the previous line; absent on any miss (#99).
 #       A step out of order, or a `done` at an active stop nobody answered, is refused: the
 #       table is contracts/transitions, the rules are in contracts/status.md (#100). So is a
-#       `stops:` line that drops a locked stop without the user's words (#106).
+#       `stops:` line that drops a locked stop without the user's words (#106), and a step line once a
+#       dark run is over its token cap, or its tokens are not counted (#104).
+#   factory-task dark FOLDER
+#       Print "not dark", or "dark: <used> of <cap> tokens" when a person approved an unattended
+#       run; exit 1 when the cap is reached or no step since then has tokens (contracts/status.md, "Dark runs"; #104).
 #   factory-task call [--model M] FOLDER STEP KIND NAME FILE [REASON...]
 #       Append one calls.log line: <step> <kind> <YYYY-MM-DDTHH:MM:SSZ> <name> <file>
 #       [model=<m>] [<reason>]. KIND is variant|skill|method|agent; an agent needs --model.
@@ -135,14 +139,23 @@ check_step_file_reason() {
   case "$3" in *$'\n'*|*$'\r'*) die "reason must be one line" ;; esac
 }
 
-# Refuses LINE when the lines already in FOLDER do not allow it (#100). Every line is folded into
-# which steps stand finished; only LINE is checked, so an older run's folder still resumes.
-check_transition() {
-  local why
-  why=$({ cat "$1/status.md"; printf '\n%s\n' "$2"; } | awk '
+# Folds every line in FOLDER into which steps stand finished, then checks LINE: prints why it is not
+# allowed and fails (#100). Only LINE is checked, so an older run's folder still resumes. An empty
+# LINE prints the dark state instead, and fails when a dark run must stop (#104).
+fold_status() {
+  { cat "$1/status.md"; printf '\n%s\n' "$2"; } | awk -v check_line="${2:+1}" '
     function reason(   r) {
       r = $0; sub(/^ *[^ ]+ +[^ ]+ +[^ ]+ +[^ ]+ */, "", r); sub(/^cost=[^ ]+ */, "", r); sub(/^tokens=[^ ]+ */, "", r)
       return r
+    }
+    function count(v) { return (v + 0) * (v ~ /k$/ ? 1000 : v ~ /m$/ ? 1000000 : 1) }
+    function tokens(   i) { i = ($5 ~ /^cost=/) ? 6 : 5; return ($i ~ /^tokens=/) ? count(substr($i, 8)) : 0 }
+    function is_off(r) { return r ~ /^dark: off user: *[^ ]/ }
+    function is_dark(r) { return r ~ /^dark: cap=[1-9][0-9]*[km]? user: *[^ ]/ }
+    function must_stop() { return cap && (used >= cap || (steps && !counted)) } # over the cap, or nothing counts toward it
+    function budget() {
+      if (must_stop() && used < cap) return sprintf("tokens not counted since the yes, cap %.0f", cap)
+      return sprintf("%.0f of %.0f tokens", used, cap)
     }
     function refuse(m) { print m; bad = 1; exit 1 }
     function at(list) { return index(list, tier) > 0 }
@@ -164,6 +177,17 @@ check_transition() {
           refuse(name[i] " is a locked stop at " tier ": no layer can remove it; only the user can, for this run: end the line with user: <their words>")
         return
       }
+      if (s == "ship" && st == "done" && r ~ /^dark:/) {
+        if (!ok["tier"] || tier != "T0") refuse("dark: needs a T0 tier line before it")
+        if (is_off(r)) return
+        if (!is_dark(r)) refuse("dark: needs cap=<tokens> or off, then user: <their words>")
+        if (cap && prev !~ /^ship stopped budget:/) refuse("a dark run gets a new cap only after a budget stop")
+        if (!(used + tk)) refuse("dark: no line has a token count, so the cap could never trip")
+        return
+      }
+      # a tier line passes: it ends the dark run
+      if (must_stop() && st != "stopped" && s != "ship" && s != "tier" && s != "retro")
+        refuse("this dark run must stop (" budget() "): log \"ship stopped status.md budget: " budget() "\" and end the run")
       if (s in free) return
       if (!(s in pos)) refuse("unknown step " s "; the steps are in contracts/transitions")
       if (st == "skipped" && !known_skip(r)) refuse("skipped needs one of these reasons: user: <words>, <skill> not available, <commit sha>, T0 fast path (T0 only)")
@@ -186,11 +210,16 @@ check_transition() {
       if (st == "done" && (stops == "" ? at(stop[s]) : index(stops, " " s " ")) && !(last[s] ~ /^stopped awaiting answer/ && r ~ /^user: *[^ ]/))
         refuse(s " is an active stop: log \"" s " stopped <file> awaiting answer\", ask, then \"" s " done <file> user: <answer>\"")
     }
-    function fold(s, st, r,   i, from) {
+    function fold(s, st, r,   i, from, w) {
       if (s == "ship" && st == "done" && r ~ /^stops:/) stops = substr(listed(r), 7) " "
+      if (s == "ship" && st == "done" && is_dark(r)) { split(r, w, /[= ]+/); cap = count(w[3]); steps = counted = 0 }
+      else if (s == "ship" && st == "done" && is_off(r)) cap = 0
+      else if (s != "ship") { steps++; counted += tk }
+      prev = s " " st " " r
       if (!(s in pos) || s == "retro") return
       seen[s] = 1
       if (s == "tier") {
+        cap = 0
         ok[s] = (st == "done" || st == "skipped"); stops = ""
         tier = (st == "done" && r ~ /^T[012]([^0-9A-Za-z]|$)/) ? substr(r, 1, 2) : "T2"
         return
@@ -209,14 +238,23 @@ check_transition() {
     NF == 0 || (FILENAME == ARGV[1] && /^#/) { next }
     FILENAME == ARGV[1] && $1 == "free" { for (i = 2; i <= NF; i++) free[$i] = 1; next }
     FILENAME == ARGV[1] { pos[$1] = ++n; name[n] = $1; need[$1] = $2; stop[$1] = $3; lock[$1] = $4; next }
-    s != "" { fold(s, st, r) }
-    { s = $1; st = $2; r = reason() }
+    s != "" { fold(s, st, r); used += tk }
+    { s = $1; st = $2; r = reason(); tk = tokens() }
     END {
       if (bad) exit 1
       if (!n) refuse("cannot read contracts/transitions")
+      if (!check_line) {
+        if (s != "") { fold(s, st, r); used += tk }
+        print (cap ? "dark: " budget() : "not dark")
+        exit must_stop()
+      }
       check(s, st, r)
     }
-  ' "$here/transitions" -) || die "${why:-cannot check the order of steps}"
+  ' "$here/transitions" -
+}
+check_transition() {
+  local why
+  why=$(fold_status "$1" "$2") || die "${why:-cannot check the order of steps}"
 }
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) # before -C changes the directory
@@ -369,6 +407,11 @@ case "$cmd" in
     [ -f "$1/status.md" ] || die "no status.md in $1"
     awk '/^plan done /{n=0} /^build done /{n++} END{print n+0}' "$1/status.md"
     ;;
+  dark)
+    [ $# -eq 1 ] || die "usage: factory-task dark FOLDER"
+    [ -f "$1/status.md" ] || die "no status.md in $1"
+    fold_status "$1" ""
+    ;;
   durations|cost)
     [ $# -eq 1 ] || die "usage: factory-task $cmd FOLDER"
     [ -f "$1/status.md" ] || die "no status.md in $1"
@@ -434,5 +477,5 @@ case "$cmd" in
     [ -f "$dst/status.md" ] && [ "$(last_line "$dst")" = "$want" ] || die "moved, but $dst/status.md does not end with: $want"
     (cd "$dst" && pwd)
     ;;
-  *) die "usage: factory-task [-C DIR] path SLUG [BASE] | log [--cost USD] [--tokens N] FOLDER STEP STATE FILE [REASON...] | call [--model M] FOLDER STEP KIND NAME FILE [REASON...] | calls --check FOLDER | claim FOLDER [RUN-ID] | release FOLDER [RUN-ID] | last FOLDER | rounds FOLDER | durations FOLDER | cost FOLDER | move SLUG FROM TO [BASE]" ;;
+  *) die "usage: factory-task [-C DIR] path SLUG [BASE] | log [--cost USD] [--tokens N] FOLDER STEP STATE FILE [REASON...] | call [--model M] FOLDER STEP KIND NAME FILE [REASON...] | calls --check FOLDER | claim FOLDER [RUN-ID] | release FOLDER [RUN-ID] | last FOLDER | rounds FOLDER | dark FOLDER | durations FOLDER | cost FOLDER | move SLUG FROM TO [BASE]" ;;
 esac

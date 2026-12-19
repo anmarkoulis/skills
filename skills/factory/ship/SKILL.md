@@ -68,6 +68,8 @@ that path from then on.
 - **T0 fast path.** At T0, once `tier` is done, follow [fast-path.md](fast-path.md) for understand, plan, build,
   review, verify and retro instead of invoking their skills; finalize still runs `anmarkoulis:finalize`. A re-tier
   to T1 or T2 leaves it: the next step runs its full skill.
+- **Dark run.** At T0, read [dark.md](dark.md) when `finalize`'s **unattended** point is `on` (offer it), or when
+  `ft dark <folder>` prints `dark:` (follow it).
 - **Re-tier** after understand when the root cause or the spec changes the size or risk: run `anmarkoulis:tier`
   again before plan.
 - **Simplify**: before touching anything, list the test cases that cover the changed code
@@ -101,16 +103,20 @@ showing `decisions.md` and `tier.md` together.
 ## Resume
 
 Claim the folder first (Start, step 1). Then read `ft last <folder>`, key on its step and state (the first matching row wins), and say which line you
-resumed from. At T0, a step the table names is re-entered in [fast-path.md](fast-path.md). If the file the line names is missing, re-run that step instead of showing it.
+resumed from. In a run that [cannot ask](../../../contracts/stops.md#nobody-to-answer), a row that asks ends the run
+instead: log its line again and print the question. Run `ft dark <folder>`: `dark:` means [dark.md](dark.md) applies: its "Run it" in a
+`claude -p` session, its "After a stop" in any other. At T0, a step the table names is re-entered in [fast-path.md](fast-path.md). If the file the line names is missing, re-run that step instead of showing it.
 
 | Last line | Continue at |
 |---|---|
 | none | intake |
 | `ship stopped … loop cap <N> reached` or `… repeat finding …` | the loop cap stop: show the rounds, log the line again, ask again |
 | `ship stopped … loop cap <N>: stopped by user` | retro |
+| `ship stopped … budget: …` | [dark.md](dark.md#after-a-stop), "After a stop" |
 | `ship …` | apply this table to the last non-`ship` line |
 | `debugging …` or `spec …` | re-run understand (it reuses the files that exist) |
 | `qa-tests …` or `manual-test …` | re-run verify (it reuses the files that exist) |
+| `<step> stopped … question.md awaiting answer` | show the question, ask it, write the answer to `decisions.md`, log `ft log <folder> <step> changed question.md <the answer>`, re-run that step |
 | `<step> stopped … awaiting answer` | that stop: show the file, log the line again (it releases the claim, so any session can answer), ask again |
 | `<step> stopped` with any other reason | show the reason, log the line again, ask, then re-run that step |
 | `<step> changed` | re-run that step, then its stop |
@@ -118,6 +124,7 @@ resumed from. At T0, a step the table names is re-entered in [fast-path.md](fast
 | `build done` | simplify (first round, from T1) or review (T0, or later rounds) |
 | `build skipped` with a commit sha | review |
 | `retro done` | finished; nothing to resume |
+| `intake done` after a `tier done` | understand |
 | `<step> done` or `<step> skipped` | the next step in the pipeline that runs at this tier |
 
 Work already committed before intake: after intake, log understand, plan and build as `ft log <folder> <step> skipped - <commit sha>`,
@@ -142,4 +149,5 @@ resumes this task folder at the next step. Repeat after each further 10%.
 |---|---|---|
 | stops per tier | the table in [stops.md](stops.md) | `set`: add or remove stops per tier; a removal carries a reason, logged as `ship … loosened:`; a [locked stop](../../../contracts/layers.md#locked-stops) cannot be removed |
 | max build rounds | T0 2, T1 3, T2 3 | `set`: a number per tier |
+| dark token cap | `5m` tokens per ticket ([dark.md](dark.md)) | `set` |
 | task folder search | `.factory/*/status.md` | follows `intake`'s task folder location; not set here |

@@ -276,10 +276,12 @@ seed; PATH=$nojq CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid miss bash "$f
 
 # Order and stops (#100). Each `want` line is legal; each `deny` is refused, names the cause and writes nothing.
 fresh() { o=$(bash "$ft" -C "$tmp" path "$1"); : > "$o/status.md"; }
-want() { local out; out=$(bash "$ft" log "$o" "$@" 2>&1) || fail "refused in ${o##*/}: $* ($out)"; }
+# shellcheck disable=SC2086 # opts: flags for log, split on purpose
+want() { local out; out=$(bash "$ft" log ${opts:-} "$o" "$@" 2>&1) || fail "refused in ${o##*/}: $* ($out)"; }
+# shellcheck disable=SC2086
 deny() {
   local why=$1 out was; shift; was=$(cat "$o/status.md")
-  out=$(bash "$ft" log "$o" "$@" 2>&1) && fail "accepted in ${o##*/}: $*"
+  out=$(bash "$ft" log ${opts:-} "$o" "$@" 2>&1) && fail "accepted in ${o##*/}: $*"
   case "$out" in "factory-task: "*"$why"*) ;; *) fail "wrong message for '$*': $out" ;; esac
   [ "$(cat "$o/status.md")" = "$was" ] || fail "refused line was written: $*"
 }
@@ -447,6 +449,54 @@ printf '%s\n' "plan stopped 2026-12-19T10:00:00Z plan.md cost=\$1 tokens=5k awai
 ok bash "$ft" log --cost 0.1 --tokens 5k "$o" plan done plan.md "user: continue"
 begin relative T0
 (cd "$(dirname "$ft")" && ok bash factory-task -C "$tmp" log "$o" understand skipped ticket.md T0 fast path)
+
+# Dark runs (#104): the approval line, the token cap, and what the cap refuses.
+darkis() { # EXIT TEXT
+  local out rc=0; out=$(bash "$ft" dark "$o") || rc=$?
+  [ "$rc $out" = "$1 $2" ] || fail "dark in ${o##*/}: expected '$1 $2', got '$rc $out'"
+}
+fresh dark
+darkis 0 "not dark"
+deny "dark: needs a T0 tier" ship done status.md dark: cap=5m user: yes
+for t in 1 2; do
+  begin "dark-t$t" "T$t"
+  opts="--tokens 5" deny "dark: needs a T0 tier" ship done status.md dark: cap=5m user: yes
+done
+begin dark T0
+deny "could never trip" ship done status.md dark: cap=5m user: yes
+for r in "dark:" "dark: off" "dark: user: yes" "dark: cap=5m" "dark: cap=5m user: " "dark: cap=0 user: yes" "dark: cap=lots user: yes"; do
+  opts="--tokens 5" deny "dark: needs" ship done status.md "$r"
+done
+opts="--tokens 400" want ship done status.md dark: cap=2k user: yes, go dark
+darkis 0 "dark: 400 of 2000 tokens"
+deny "only after a budget stop" ship done status.md dark: cap=9m user: more
+opts="--cost 0.1 --tokens 1k" want understand skipped ticket.md T0 fast path
+darkis 0 "dark: 1400 of 2000 tokens"
+opts="--tokens 600" want plan done plan.md "the step that reaches the cap is still logged"
+darkis 1 "dark: 2000 of 2000 tokens"
+deny "only after a budget stop" ship done status.md dark: cap=9m user: more
+deny "must stop (2000 of 2000 tokens)" build done impl/status.md x
+deny "must stop" manual-test done verify/manual.md x
+want build stopped impl/status.md x
+want ship stopped status.md budget: 2000 of 2000 tokens
+# a higher cap goes on, but not when no step since the yes carries tokens
+want ship done status.md dark: cap=1m user: one more million
+darkis 0 "dark: 2000 of 1000000 tokens"
+want build done impl/status.md x
+darkis 1 "dark: tokens not counted since the yes, cap 1000000"
+deny "tokens not counted" review done review.md x
+want ship stopped status.md budget: tokens not counted
+want retro done status.md no token counts
+# dark: off ends it and clears no step; so does a tier line, T0 included
+want ship done status.md dark: off user: I watch from here
+darkis 0 "not dark"
+opts="--tokens 3m" want review done review.md x
+want ship done status.md dark: cap=9m user: dark again
+darkis 0 "dark: 3002000 of 9000000 tokens"
+want tier done tier.md T0: same
+darkis 0 "not dark"
+no bash "$ft" dark
+no bash "$ft" dark "$tmp/nowhere"
 
 # Claims (#101): one live run per folder. `as ID CMD...` runs the script as that session.
 as() { local id=$1; shift; CLAUDE_CODE_SESSION_ID=$id bash "$ft" "$@"; }

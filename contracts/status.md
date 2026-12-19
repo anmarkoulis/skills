@@ -16,6 +16,7 @@ bash <this folder>/factory-task last <folder>
 bash <this folder>/factory-task rounds <folder>
 bash <this folder>/factory-task durations <folder>
 bash <this folder>/factory-task cost <folder>
+bash <this folder>/factory-task dark <folder>
 bash <this folder>/factory-task claim <folder> [<run-id>]
 bash <this folder>/factory-task release <folder> [<run-id>]
 ```
@@ -66,6 +67,25 @@ tiers that require each and the tiers where its stop is active. Never work aroun
   `user: <their words>`, `<skill> not available`, `<commit sha>`, or at T0 `T0 fast path`.
 - `ship`, `spec`, `debugging`, `qa-tests` and `manual-test` lines are not order-checked. Any other step name is refused.
 - Only the new line is checked, never the lines already there, so an older run's folder still resumes.
+
+## Dark runs
+
+`ship done <time> status.md dark: cap=<tokens> user: <their words>` is a person's yes to finish a T0 ticket
+unattended, up to an open PR ([ADR 23](../docs/decisions/0023-dark-runs.md)).
+
+- `log` refuses it unless the last tier is T0, the cap is a number (`k` or `m` allowed), the user's words follow, and
+  some line in the folder has a token count: a cap nothing counts toward would never trip. Write it only for an
+  answer the user gave.
+- `dark` prints `not dark`, or `dark: 812345 of 5000000 tokens`: every `tokens=` in the folder, over all runs, against
+  the cap. It exits 1 once the run must stop: the cap is reached, or steps were logged since the yes and none of them
+  has a token count (`dark: tokens not counted since the yes, cap 5000000`).
+- From then on `log` still takes `stopped`, `ship`, `tier` and `retro` lines and refuses the rest. The step that
+  crosses the cap is logged; the next one is not.
+- While the run is dark, a new cap is a new `dark:` line, accepted only right after
+  `ship stopped <time> status.md budget: <why>`. Like any `user:` line, the script cannot check that a person wrote it,
+  nor a `dark: off` or `tier` line that ends the run first.
+- `ship done <time> status.md dark: off user: <their words>` ends the dark run and clears no step. A `tier` line, T0
+  included, ends it too.
 
 ## Claims
 
