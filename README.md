@@ -105,7 +105,7 @@ factory (skills/factory/)  generic steps, contracts, tier engine
 A repo declares zero or more layers, lowest first, in its `AGENTS.md`. Each layer names its skills
 `<prefix>-<step>` and says it extends the core step. See
 [ADR 2](docs/decisions/0002-layers-and-prefixed-variants.md). `/anmarkoulis:setup` writes the line and
-scaffolds the variants. The rules are in [contracts/README.md](contracts/README.md#layers); in short:
+scaffolds the variants. The rules are in [contracts/layers.md](contracts/layers.md#layers); in short:
 
 - **Personal layer.** `factory personal layers: me` adds your own layer without touching the repo: in
   `~/.claude/CLAUDE.md` as defaults for every repo, below the repo's layers; in `CLAUDE.local.md` for this repo

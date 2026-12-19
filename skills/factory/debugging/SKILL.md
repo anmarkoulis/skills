@@ -7,10 +7,10 @@ description: 'Use before investigating any bug report ("debug", "diagnose", "fin
 
 Finds the root cause and writes `combined.md` in the task folder. Diagnosis only: no edits to tracked files, no
 branches, no commits, no tracker writes. Contracts (task folder, `status.md`, verdicts, evidence rules):
-[../../../contracts/README.md](../../../contracts/README.md). `ft` means `bash <plugin root>/contracts/factory-task`;
+[status](../../../contracts/status.md), [results](../../../contracts/results.md). `ft` means `bash <plugin root>/contracts/factory-task`;
 the plugin root is three directories above this skill's base directory.
 
-**Layers:** resolve them first ([resolving layers](../../../contracts/README.md#resolving-layers)).
+**Layers:** resolve them first ([resolving layers](../../../contracts/layers.md#resolving-layers)).
 
 **Inputs:** the task folder (with `ticket.md` and `raw/` from intake), the tier, and any correction the user
 gave. Run on its own, start with `anmarkoulis:intake` so the task folder exists.
@@ -40,25 +40,7 @@ Each diagnosis is one worker, picked with `anmarkoulis:delegate`, role `diagnose
 `built-in-b`). For two
 diagnoses, dispatch both in one message so they run in parallel.
 
-Brief, every slot filled:
-
-```
-Diagnose <bug ref> in <repo>. First invoke <method skill> with the Skill tool and follow it
-(built-in: reproduce it, list hypotheses, trace the failing path to file:line, verify the cause
-by a check that would fail if you were wrong).
-Mode: diagnosis only. No edits to tracked files, no branch switches, no commits, no tracker
-writes. Scratch scripts and repro tests only in <task folder>/debugging/<method>/. Never start,
-stop or tear down shared services. Never write tokens, credentials or personal data.
-Bug: <title, environment, steps, expected, actual, error text>.
-Claimed cause: <the ticket's or the user's>, a hypothesis to verify, never a fact.
-Inputs on disk (read first): <task folder>/ticket.md, <task folder>/raw/, <telemetry files>.
-Code: <repo path>. Production is <production ref>; confirm every cited line with
-git show <ref>:<path>.
-Write <task folder>/debugging/<method>/findings.md: root cause (file:line on <ref>), the exact
-input or config that triggers it, evidence (each claim with the command that produced it),
-still reproduces today?, proposed fix (shape, size S/M/L), what you could not verify,
-confidence and what could still be wrong, adjacent problems (reported, not fixed).
-```
+Brief: [diagnoser-brief.md](diagnoser-brief.md), every slot filled.
 
 To keep two diagnoses blind: give both the claimed cause as a hypothesis, give them separate folders, and never
 pass one's findings to the other. Tell the user what is running and where it lands, then wait for both; never
@@ -92,7 +74,7 @@ same way.
 - Open questions and who can answer them.
 - Links to each `findings.md`.
 
-Log `ft log <folder> debugging done combined.md <root cause in one line>`. Then print the [step report](../../../contracts/README.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next). No root cause found: log
+Log `ft log <folder> debugging done combined.md <root cause in one line>`. Then print the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next). No root cause found: log
 `ft log <folder> debugging stopped combined.md no root cause`, with the open questions in `combined.md`; `understand`
 asks the user how to go on.
 

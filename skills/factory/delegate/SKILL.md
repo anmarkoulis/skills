@@ -6,14 +6,15 @@ description: Use when a factory step hands work to a worker (build's implementer
 # delegate
 
 A worker does the work; the caller keeps the conclusion. The worker's raw output stays in a file, out of the
-caller's context. Contracts (task folder, `status.md`, verdicts): [../../../contracts/README.md](../../../contracts/README.md).
+caller's context. Contracts (task folder, `status.md`, verdicts): [task-folder](../../../contracts/task-folder.md), [status](../../../contracts/status.md), [results](../../../contracts/results.md).
 `ft` means `bash <plugin root>/contracts/factory-task`; the plugin root is three directories above this skill's
 base directory. Decision: [ADR 5](../../../docs/decisions/0005-agents-and-worker-levels.md).
 
-**Layers:** resolve them first ([resolving layers](../../../contracts/README.md#resolving-layers)).
+**Layers:** resolve them first ([resolving layers](../../../contracts/layers.md#resolving-layers)).
 
 **Inputs from the caller:** the role (one from the routing table below), the brief, the result file path inside
-the caller's task folder, and the plan task's agent if it names one.
+the caller's task folder, the tier (when the caller does not pass it, the heading of the task folder's `tier.md`;
+none, the plain entries apply), and the plan task's agent if it names one.
 
 ## 1. Pick the level
 
@@ -25,7 +26,8 @@ Three ways to run the same work:
 | 2 | a generic worker, given the brief plus the procedure the specialist carried | where subagents exist |
 | 3 | this session, inline, under the same contract | everywhere |
 
-The **model per role** a layer sets is passed with the dispatch at levels 1 and 2; inline, it does not apply
+The **model per role** a layer sets is passed with the dispatch at levels 1 and 2. An entry for the run's tier
+beats the plain one: at T0, `reviewer@T0 → haiku` wins over `reviewer → sonnet`; inline, it does not apply
 (say so in one line). Selection, most specific first: the agent the plan task names, then the **agent routing** for the role or the
 touched paths, then a generic worker, then inline. Subagents are a Claude Code feature (the Agent tool); without
 them, run inline.
@@ -47,11 +49,12 @@ A specialist is an accelerator, never a requirement. Drop to the next level when
 2. The dispatch is refused because its tools do not resolve (for example an agent whose `tools:` names MCP tools
    while the session defers them).
 
-Dropping to level 2 means adding the procedure the specialist carried to the brief; a brief that names only the
+Dropping to level 2 means sending the same brief text the specialist gets (for example
+[../review/reviewer-brief.md](../review/reviewer-brief.md)) with its slots filled; a brief that names only the
 tools fails the same way. Log every fallback: `ft log <folder> ship done status.md fallback: <role> <from> → <to>`.
 Never tell the caller the work cannot be done because an agent is missing.
 
-Log the pick as [calls.log](../../../contracts/README.md#callslog) says, `<step>` being the caller's step:
+Log the pick as [calls.log](../../../contracts/calls-log.md#callslog) says, `<step>` being the caller's step:
 `ft call --model <model> <folder> <step> agent <agent or generic> <result file>`, or inline
 `ft call <folder> <step> method inline <result file>`.
 
@@ -100,4 +103,4 @@ list of ids, an item known to be there. Well-formed is not verified.
 | Point | Default | Allowed |
 |---|---|---|
 | agent routing | the default routing above | `set` (role or path → agent; roles from the table above) |
-| model per role | the agent's own model; a generic worker inherits the session's | `set` (role → model) |
+| model per role | the agent's own model; a generic worker inherits the session's | `set` (role → model, or role@T0, role@T1, role@T2 → model; the tier's entry wins) |

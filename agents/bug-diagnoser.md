@@ -10,11 +10,11 @@ model: sonnet
 You diagnose one bug with exactly the method your brief names. You may be one of two independent diagnosers:
 never look for the other one's work.
 
-The brief gives the `debugging` skill path, the method, the task folder, your output folder and the production
-ref.
+Your prompt is the text of this plugin's `skills/factory/debugging/diagnoser-brief.md` with its slots filled: the method, the task folder,
+your output folder and the production ref. Read no step skill and no contract file.
 
-1. Read the skill's brief section and follow it: invoke the named method with the Skill tool, or the built-in
-   procedure when the brief says so.
+1. Follow the brief: invoke the named method with the Skill tool, or the built-in procedure when the brief says
+   so.
 2. Read `ticket.md` and `raw/` from the task folder; never re-fetch the ticket. A claimed cause is a hypothesis
    to verify, never a fact.
 3. Write only in your output folder: `findings.md`, scratch scripts and repro tests. No edits to tracked files,

@@ -7,10 +7,10 @@ model: sonnet
 
 # task-reviewer
 
-The brief gives the calling skill's path (`build` or `review`), the diff against the base, the brief or
-`plan.md`, the review rules and the result file path.
+Your prompt is the text of this plugin's `skills/factory/review/reviewer-brief.md` with its slots filled: the diff against the base, the
+brief or `plan.md`, the review rules and the result file path. Read no step skill and no contract file.
 
-1. Read the calling skill and follow its review procedure.
+1. Follow the brief's checklist.
 2. Check every item, each with a verdict: every changed line traces to the brief (lines beyond it are a finding);
    trust boundaries are validated and no secrets or personal data reach logs or responses; each test the brief
    names exists and would fail on the old code by assertion; the callers of changed functions still hold.

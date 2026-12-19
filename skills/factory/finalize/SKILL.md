@@ -7,10 +7,10 @@ description: Use before committing, pushing or opening a PR for verified work ("
 
 Turns a verified working tree into a PR. Writes `pr-body.md` and records the PR url. Every commit, push, PR,
 ticket write and merge needs the user's yes, every time. A request to finalize is not that yes. Contracts:
-[../../../contracts/README.md](../../../contracts/README.md). `ft` means `bash <plugin root>/contracts/factory-task`;
+[status](../../../contracts/status.md), [stops](../../../contracts/stops.md), [results](../../../contracts/results.md). `ft` means `bash <plugin root>/contracts/factory-task`;
 the plugin root is three directories above this skill's base directory.
 
-**Layers:** resolve them first ([resolving layers](../../../contracts/README.md#resolving-layers)).
+**Layers:** resolve them first ([resolving layers](../../../contracts/layers.md#resolving-layers)).
 
 ## 1. Check before asking
 
@@ -61,7 +61,7 @@ move stops the cleanup; report it. A PR merged after finalize ends is caught by 
 
 Log `ft log <folder> finalize stopped pr-body.md awaiting answer` when the tier has a PR stop, otherwise
 `ft log <folder> finalize done pr-body.md <PR url> <what was committed and pushed>`. Either way, before any cleanup (section 5).
-Then print the [step report](../../../contracts/README.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
+Then print the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 
 ## Override points
 

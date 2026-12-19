@@ -6,11 +6,11 @@ description: Use as the review step of anmarkoulis:ship, after build and simplif
 # review
 
 Thin by design: it picks the reviewer and the depth, and owns the loop. The review itself is done by a review
-skill. Writes `review.md` in the task folder. Contracts: [../../../contracts/README.md](../../../contracts/README.md).
+skill. Writes `review.md` in the task folder. Contracts: [status](../../../contracts/status.md), [results](../../../contracts/results.md).
 `ft` means `bash <plugin root>/contracts/factory-task`; the plugin root is three directories above this skill's
 base directory.
 
-**Layers:** resolve them first ([resolving layers](../../../contracts/README.md#resolving-layers)).
+**Layers:** resolve them first ([resolving layers](../../../contracts/layers.md#resolving-layers)).
 
 ## 1. Depth by tier
 
@@ -28,12 +28,11 @@ person's.
 
 - **Reviewer:** the **review skill** a layer sets; else, at T2, `anmarkoulis:deep-review`, given the tier and
   `<task folder>/review/` as its report folder; else Claude Code's built-in `code-review` when present; else
-  review against this checklist: does it do what `ticket.md` and `plan.md` say, are the new tests failing
-  without the change, error handling, security at trust boundaries, callers of changed functions, and every
-  line needed.
+  the checklist in [reviewer-brief.md](reviewer-brief.md).
 - **Rules:** the **review rules file** (default `REVIEW.md` at the repo root), read from the base branch
   (`git show <base>:REVIEW.md`), so the change under review cannot edit its own rules.
-- Give the reviewer the diff against the base sha from `decisions.md`, `ticket.md`, `plan.md` and the rules.
+- Give the reviewer the text of [reviewer-brief.md](reviewer-brief.md), filled in with the diff against the base sha from `decisions.md`,
+  `ticket.md`, `plan.md` and the rules.
 - **Who runs it** at T1: a worker picked with `anmarkoulis:delegate`, role `reviewer`, result file
   `review/deep.md`. At T2, deep-review runs in this session and gives each lens its own fresh context; its
   `review/review.md` is the result file. Inline is the not-independent case above.
@@ -49,12 +48,12 @@ findings go to `decisions.md` with the reason.
 - No findings kept: log `ft log <folder> review stopped review.md awaiting answer` when the tier has a review stop,
   otherwise `ft log <folder> review done review.md <what was reviewed, no findings kept>`.
 
-Then print the [step report](../../../contracts/README.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
+Then print the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 
 ## Override points
 
 | Point | Default | Allowed |
 |---|---|---|
-| review skill | T2 `anmarkoulis:deep-review`; else built-in `code-review`, else the checklist above | `set` |
+| review skill | T2 `anmarkoulis:deep-review`; else built-in `code-review`, else the checklist in reviewer-brief.md | `set` |
 | review rules file | `REVIEW.md` at the repo root, read from the base branch | `set` |
 | extra reviewers | none | `extend` (for example a domain reviewer agent) |

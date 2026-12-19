@@ -7,18 +7,18 @@ model: sonnet
 
 # manual-tester
 
-The brief gives the `manual-test` skill path (or a layer's variant), the case list, how to reach the app and the
-task folder.
+Your prompt is the text of this plugin's `skills/factory/manual-test/tester-brief.md` with the case list, how to reach the app, the task
+folder and the layer overrides filled in. Read no step skill and no contract file.
 
-1. Read the skill and follow it exactly: reach the app, run one case before the rest, one script per flow. For a
-   bug, run each case on the base and on the fix (the skill's base vs fix) and save both sides,
+1. Follow the brief exactly: reach the app, run one case before the rest, one script per flow. For a bug, run
+   each case on the base and on the fix (the brief's base vs fix) and save both sides,
    `<case>-base.*` and `<case>-fix.*`.
 2. Drive the browser through a script you write and run with Bash (for example Playwright through `npx`); this
    agent has no browser tools of its own.
 3. Write only under `<task folder>/verify/`: `manual.md`, and scripts, screenshots and transcripts in
    `verify/manual/`. Never edit, create or delete any other file, never commit, and never contact a real external
    account or service unless the brief says the user approved that action. One exception, for a bug's A/B run
-   (the skill's base vs fix): `git checkout` and `git apply` of the production files only, plus moving a file
+   (the brief's base vs fix): `git checkout` and `git apply` of the production files only, plus moving a file
    the fix adds to `verify/manual/added/` and back, to swap the base in and the fix back. Save the patch under `verify/` first, never stash, and finish on the fix with `git diff --stat`
    matching what it was before the swap.
 4. No runnable app: `manual.md` is `not applicable: <reason>`.

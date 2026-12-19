@@ -6,7 +6,7 @@ description: Use as the feature branch of anmarkoulis:understand, or when a feat
 # spec
 
 Turns a request into `spec.md` with every open question answered. Interactive: it runs inline in this session.
-Writes `spec.md` and `spec-questions.md` in the task folder. Contracts: [../../../contracts/README.md](../../../contracts/README.md).
+Writes `spec.md` and `spec-questions.md` in the task folder. Contracts: [status](../../../contracts/status.md), [stops](../../../contracts/stops.md).
 `ft` means `bash <plugin root>/contracts/factory-task`; the plugin root is three directories above this skill's
 base directory.
 
@@ -68,9 +68,9 @@ or an owner with `deferred` as the answer (the user approves each), then update 
 ## 6. Approve and post
 
 Once every row is answered, show `spec.md` and ask for approval, as a
-[stop](../../../contracts/README.md#stops) shows a file. On a change, update the spec, log
+[stop](../../../contracts/stops.md#stops) shows a file. On a change, update the spec, log
 `ft log <folder> spec changed spec.md <reason>` and go back to step 5. Once approved, `anmarkoulis:tracker`
-`post spec spec.md` and record where it went in `decisions.md`. Log `ft log <folder> spec done spec.md <what the spec decides>`. Then print the [step report](../../../contracts/README.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
+`post spec spec.md` and record where it went in `decisions.md`. Log `ft log <folder> spec done spec.md <what the spec decides>`. Then print the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 
 The user abandons it or cannot answer a blocking row: log `ft log <folder> spec stopped spec-questions.md <reason>`; the
 open rows stay in the file.

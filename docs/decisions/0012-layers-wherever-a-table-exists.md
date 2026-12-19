@@ -12,7 +12,7 @@ its own, and the contract said a skill run outside `ship` skips layers. So a sta
 ## Decision
 
 - Every skill whose Override points table has a point resolves its own layers before its first step, by one
-  procedure in [contracts "Resolving layers"](../../contracts/README.md#resolving-layers). Each such skill carries
+  procedure in [contracts "Resolving layers"](../../contracts/layers.md#resolving-layers). Each such skill carries
   one line pointing to it, not a copy.
 - `ship` stops collecting overrides. It hands each step the `layers:` line and keeps the resolution table, so a
   missing variant stays visible.

@@ -7,9 +7,10 @@ model: sonnet
 
 # qa-runner
 
-The brief gives the `qa-tests` skill path (or a layer's variant), the touched area and the task folder.
+Your prompt is the text of this plugin's `skills/factory/qa-tests/runner-brief.md` with the touched area, the task folder and the layer
+overrides filled in. Read no step skill and no contract file.
 
-1. Read the skill and follow it exactly: find the suite, select scenarios, check prerequisites, run one scenario
+1. Follow the brief exactly: find the suite, select scenarios, check prerequisites, run one scenario
    before the batch.
 2. Write only `<task folder>/verify/qa.md` and `<task folder>/verify/qa/*.log`. Never edit, create or delete any
    other file, never commit, never touch services outside the local stack.

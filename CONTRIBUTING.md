@@ -4,7 +4,7 @@
 
 The repo root is the `anmarkoulis` plugin. `skills/factory/` holds the factory pipeline and `skills/generic/`
 the general skills; both ship once listed in `.claude-plugin/plugin.json`. `.claude/skills/` holds skills for
-working on this repo and does not ship. [contracts/README.md](contracts/README.md) is the single source of
+working on this repo and does not ship. [contracts/](contracts/README.md) is the single source of
 truth for shared rules. The rules for editing a skill are in [AGENTS.md](AGENTS.md).
 
 ## Issues first

@@ -7,10 +7,10 @@ description: Use as the second step of anmarkoulis:ship, and again after underst
 
 Proposes one risk tier with one line of reasoning and writes `tier.md`. The tier decides which stops run
 (`ship`'s stops table), how deep each step goes (below) and where a person must approve. Contracts:
-[../../../contracts/README.md](../../../contracts/README.md). `ft` means `bash <plugin root>/contracts/factory-task`; the plugin root is three directories above this skill's
+[status](../../../contracts/status.md), [stops](../../../contracts/stops.md). `ft` means `bash <plugin root>/contracts/factory-task`; the plugin root is three directories above this skill's
 base directory.
 
-**Layers:** resolve them first ([resolving layers](../../../contracts/README.md#resolving-layers)).
+**Layers:** resolve them first ([resolving layers](../../../contracts/layers.md#resolving-layers)).
 
 ## 1. Read the signals
 
@@ -49,7 +49,7 @@ and update the heading.
 
 By the **confirmation** policy (default: confirm T2, announce T0 and T1): to confirm, ask "T2 because
 <reason>. Continue at T2?" and wait; to announce, say the tier and reason in one line and continue unless the user
-interrupts. Log `ft log <folder> tier done tier.md <tier>: <why>`. Then print the [step report](../../../contracts/README.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next). The announce line is part of it.
+interrupts. Log `ft log <folder> tier done tier.md <tier>: <why>`. Then print the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next). The announce line is part of it.
 
 ## Per-run asks and lasting changes
 
@@ -66,14 +66,15 @@ interrupts. Log `ft log <folder> tier done tier.md <tier>: <why>`. Then print th
 | Controls | T0 trivial | T1 standard | T2 risky |
 |---|---|---|---|
 | Stops ([stops.md](../ship/stops.md)) | none | plan | intake, understand, plan, review, verify, PR |
-| `debugging` | one diagnosis | one diagnosis | two blind diagnoses, reconciled |
-| `spec` | premise check | grill when no spec exists | full grill and question ledger |
+| `debugging` | none: the fast path skips understand | one diagnosis | two blind diagnoses, reconciled |
+| `spec` | premise check, in the fast path | grill when no spec exists | full grill and question ledger |
 | `build` method (recommended) | inline | by plan size | subagents per task, specialist agents |
 | `review` | local review | fresh-context review | `deep-review`, security lens on |
 | `verify` | L1 | L1–L2 | L1–L3, base-vs-fix A/B, outside consumers |
 | simplify inventory | skipped | yes | yes |
 | `finalize` merge | merge policy | merge policy | a person merges |
-| `retro` | only on friction | short | full, with checks proposed |
+| `retro` | one `status.md` line | short | full, with checks proposed |
+| steps loaded | intake, tier, then the [fast path](../ship/fast-path.md); finalize | every step's skill | every step's skill |
 
 ## Override points
 

@@ -6,10 +6,10 @@ description: Use before implementing an approved plan.md (tests first, red and g
 # build
 
 Implements `plan.md`. Writes `impl/` in the task folder and never commits, pushes or opens a PR. Contracts:
-[../../../contracts/README.md](../../../contracts/README.md). `ft` means `bash <plugin root>/contracts/factory-task`; the plugin root is three directories above this skill's
+[status](../../../contracts/status.md), [results](../../../contracts/results.md). `ft` means `bash <plugin root>/contracts/factory-task`; the plugin root is three directories above this skill's
 base directory.
 
-**Layers:** resolve them first ([resolving layers](../../../contracts/README.md#resolving-layers)).
+**Layers:** resolve them first ([resolving layers](../../../contracts/layers.md#resolving-layers)).
 
 **Inputs:** `plan.md`, the working tree path and branch from `decisions.md`, `tier.md`, and on a loop the
 loop line's reason. Read the whole plan before asking anything.
@@ -28,7 +28,8 @@ reason (the tier's recommendation, then the plan's size):
 | Subagents | one implementer per task, plus a reviewer per task at T2 | `superpowers:subagent-driven-development` |
 | One background agent | a single agent runs the whole plan (a Claude Code background Agent; without it, one foreground worker or inline) | — |
 
-Pick each worker (roles `implementer` and `reviewer`) with `anmarkoulis:delegate`, which logs every fallback.
+Pick each worker (roles `implementer` and `reviewer`) with `anmarkoulis:delegate`, which logs every fallback. A
+reviewer gets [../review/reviewer-brief.md](../review/reviewer-brief.md) with the task's brief as its plan.
 If the user wants plan changes instead, send them back to `plan`.
 
 ## 2. Send every method the same brief
@@ -61,7 +62,7 @@ The result is a verdict: `success`, `flawed` (re-dispatch with the failing evide
   problems found and not fixed.
 - Log `ft log <folder> build done impl/status.md <what was built>`; on a loop,
   `ft log <folder> build done impl/status.md round <N> ← <review|verify>: <reason>`. Blocked:
-  `ft log <folder> build stopped impl/status.md <reason>`. Build has no stop of its own. Then print the [step report](../../../contracts/README.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
+  `ft log <folder> build stopped impl/status.md <reason>`. Build has no stop of its own. Then print the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 
 ## Override points
 
