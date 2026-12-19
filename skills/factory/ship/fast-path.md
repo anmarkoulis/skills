@@ -11,7 +11,8 @@ says. Rules: [status](../../../contracts/status.md), [results](../../../contract
 **Before the first step:** for each declared layer, lowest first, invoke `<prefix>-<step>` for each step this
 file stands in for (understand, plan, build, review, verify, retro) when it exists, log each `ft call <folder> <step> variant <name> -`, and
 use what they set below (test, lint and L1 commands, extra brief rules, review rules file). Before each step
-below, log `ft call <folder> <step> method fast-path -`. Each step prints a step report of a few lines.
+below, log `ft call <folder> <step> method fast-path -`. Each step logs its status line when it ends, not batched with the next, and
+prints a step report of a few lines.
 
 1. **understand.** Read the code the request touches. If it already does what is asked, say so and ask before
    going on. Log `ft log <folder> understand skipped ticket.md T0 fast path` and

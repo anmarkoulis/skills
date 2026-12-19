@@ -84,6 +84,11 @@ The tier decides which stops are active ([stops.md](stops.md)). At an active sto
 show the file, ask **continue / change / stop here**. At an inactive stop, log
 `ft log <folder> <step> done <file> <reason>`, print the step report and continue. Asks inside a step are never skipped.
 
+When a layer or the user adds or removes a stop, log the full list of active stops after the tier line:
+`ft log <folder> ship done status.md stops: <steps, or none>`. `ft log` refuses a step out of order or an
+unanswered stop ([order and stops](../../../contracts/status.md#order-and-stops)). When the user asks to leave out a
+step, log `ft log <folder> <step> skipped - user: <their words>`.
+
 The tier is not known when intake ends, so run `tier` first and then apply the intake stop for that tier,
 showing `decisions.md` and `tier.md` together.
 

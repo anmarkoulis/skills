@@ -1,0 +1,16 @@
+# The factory's steps in pipeline order, read by `factory-task log` (status.md, "Order and stops").
+# A step needs every earlier step that its tier requires. tests/layers.test.sh checks this file against
+# ship's pipeline table and stops.md.
+# step      required-at  stop-at
+intake      T0,T1,T2     T2
+tier        T0,T1,T2     -
+understand  T0,T1,T2     T2
+plan        T0,T1,T2     T1,T2
+build       T0,T1,T2     -
+simplify    T1,T2        -
+review      T0,T1,T2     T2
+verify      T0,T1,T2     T2
+finalize    T0,T1,T2     T2
+retro       T0,T1,T2     -
+# Logged by a step inside another one; never order-checked.
+free ship spec debugging qa-tests manual-test

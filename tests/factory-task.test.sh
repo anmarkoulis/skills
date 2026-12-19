@@ -13,6 +13,12 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 nt() { sed -E 's/^([^ ]+ [^ ]+) [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z /\1 T /'; }
 ok() { "$@" >/dev/null 2>&1 || fail "expected success: $*"; }
 no() { ! "$@" >/dev/null 2>&1 || fail "expected failure: $*"; }
+# Legal status.md lines up to an approved T0 plan, for tests that start at build (#100).
+planned() {
+  local t=2026-12-01T10:00:00Z
+  printf '%s\n' "intake done $t decisions.md ok" "tier done $t tier.md T0: small" \
+    "understand skipped $t ticket.md T0 fast path" "plan done $t plan.md approved"
+}
 
 d=$(bash "$ft" -C "$tmp" path fix-login)
 [ "$d" = "$(cd "$tmp" && pwd -P)/.factory/fix-login" ] || [ "$d" = "$tmp/.factory/fix-login" ] || fail "path: $d"
@@ -35,6 +41,8 @@ mkdir "$tmp/src"; ok bash "$ft" -C "$tmp" path t src
 
 [ -z "$(bash "$ft" last "$d")" ] || fail "last on empty"
 ok bash "$ft" log "$d" intake stopped decisions.md awaiting answer
+planned >> "$d/status.md"
+ok bash "$ft" log "$d" build done impl/status.md round 1
 ok bash "$ft" log "$d" review loop /abs/review.md "→build missing null check"
 ok bash "$ft" log "$d" build done impl/status.md round 2 ← review: missing null check
 no bash "$ft" log "$d" plan skipped plan.md
@@ -52,24 +60,24 @@ no bash "$ft" log "$d" plan done "$(printf 'a\tb')"
 no bash "$ft" log "$d" plan done 2026-11-22
 printf '\n  \n' >> "$d/status.md"
 [ "$(bash "$ft" last "$d" | nt)" = "build done T impl/status.md round 2 ← review: missing null check" ] || fail "last: $(bash "$ft" last "$d")"
-[ "$(grep -c '[^[:space:]]' "$d/status.md")" -eq 3 ] || fail "rejected lines were written"
+[ "$(grep -c '[^[:space:]]' "$d/status.md")" -eq 8 ] || fail "rejected lines were written"
 grep -Eq '^intake stopped [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z decisions\.md' "$d/status.md" || fail "log line time format: $(cat "$d/status.md")"
-c=$(bash "$ft" -C "$tmp" path costflags)
+c=$(bash "$ft" -C "$tmp" path costflags); planned > "$c/status.md"
 ok bash "$ft" log --cost 0.42 --tokens 81k "$c" build done impl/status.md round 1
 [ "$(bash "$ft" last "$c" | nt)" = "build done T impl/status.md cost=\$0.42 tokens=81k round 1" ] || fail "cost/tokens line: $(bash "$ft" last "$c")"
 before=$(cat "$c/status.md")
-no bash "$ft" log --cost abc "$c" build done impl/status.md bad
-no bash "$ft" log --tokens -3 "$c" build done impl/status.md bad
-no bash "$ft" log --bogus 1 "$c" build done impl/status.md bad
-no bash "$ft" log "$c" build done 2026-12-12T10:00Z bad
-no bash "$ft" log "$c" build done 2026-12-12T10:00:00Z bad
-no bash "$ft" log --cost "" "$c" build done impl/status.md bad
-no bash "$ft" log --tokens "" "$c" build done impl/status.md bad
-no bash "$ft" log "$c" build done impl/status.md "tokens=9 posing as a field"
-no bash "$ft" log "$c" build done impl/status.md "cost=\$1 posing as a field"
+no bash "$ft" log --cost abc "$c" ship done status.md bad
+no bash "$ft" log --tokens -3 "$c" ship done status.md bad
+no bash "$ft" log --bogus 1 "$c" ship done status.md bad
+no bash "$ft" log "$c" ship done 2026-12-12T10:00Z bad
+no bash "$ft" log "$c" ship done 2026-12-12T10:00:00Z bad
+no bash "$ft" log --cost "" "$c" ship done status.md bad
+no bash "$ft" log --tokens "" "$c" ship done status.md bad
+no bash "$ft" log "$c" ship done impl/status.md "tokens=9 posing as a field"
+no bash "$ft" log "$c" ship done impl/status.md "cost=\$1 posing as a field"
 [ "$(cat "$c/status.md")" = "$before" ] || fail "invalid flag wrote a line"
 mx=$(bash "$ft" -C "$tmp" path mixed)
-printf 'plan done 2026-12-01 plan.md approved\n' > "$mx/status.md"
+{ planned; echo 'plan done 2026-12-01 plan.md approved'; } > "$mx/status.md"
 ok bash "$ft" log "$mx" build done impl/status.md round 1
 printf 'build done 2026-12-02 impl/status.md round 2 ← review: x\n' >> "$mx/status.md"
 [ "$(bash "$ft" last "$mx")" = "build done 2026-12-02 impl/status.md round 2 ← review: x" ] || fail "last mixed"
@@ -108,7 +116,9 @@ no bash "$ft" durations "$tmp/nowhere"
 no bash "$ft" cost "$tmp/nowhere"
 r=$(bash "$ft" -C "$tmp" path rounds)
 [ "$(bash "$ft" rounds "$r")" = 0 ] || fail "rounds on empty"
+planned > "$r/status.md"
 ok bash "$ft" log "$r" build done impl/status.md approved
+ok bash "$ft" log "$r" review loop review.md "→build x"
 ok bash "$ft" log "$r" build done impl/status.md round 2 ← review: x
 [ "$(bash "$ft" rounds "$r")" = 2 ] || fail "rounds: $(bash "$ft" rounds "$r")"
 ok bash "$ft" log "$r" plan done plan.md approved
@@ -122,14 +132,14 @@ no bash "$ft" rounds "$tmp/nowhere"
 # move: the only way a task folder leaves a worktree (#67)
 a="$tmp/ma"; b="$tmp/mb"; mkdir -p "$a" "$b"; git -C "$a" init -q; git -C "$b" init -q
 m=$(bash "$ft" -C "$a" path s); mkdir "$m/raw"; echo x > "$m/raw/f"
-ok bash "$ft" log "$m" plan done plan.md approved
+echo "plan done 2026-12-13T10:00:00Z plan.md approved" > "$m/status.md"
 ok bash "$ft" move s "$a" "$b"
 [ -f "$b/.factory/s/raw/f" ] || fail "move: nested file not carried"
 [ ! -e "$a/.factory/s" ] || fail "move: source left behind"
 [ "$(bash "$ft" last "$b/.factory/s" | nt)" = "plan done T plan.md approved" ] || fail "move: last line"
 [ "$(cat "$b/.factory/.gitignore")" = "*" ] || fail "move: new base not self-ignoring"
 [ ! -e "$b/.factory/status.md" ] || fail "move: flattened into the base"
-tm=$(bash "$ft" -C "$a" path t); ok bash "$ft" log "$tm" plan done plan.md approved
+tm=$(bash "$ft" -C "$a" path t); echo "plan done 2026-12-13T10:00:00Z plan.md approved" > "$tm/status.md"
 ok bash "$ft" move t "$a/" "$b/"
 [ -f "$b/.factory/t/status.md" ] && [ ! -e "$b/.factory/status.md" ] || fail "move: trailing slash flattened"
 bash "$ft" -C "$a" path s >/dev/null
@@ -140,12 +150,12 @@ mkdir "$a/.factory/bare"; no bash "$ft" move bare "$a" "$b"
 [ -d "$a/.factory/bare" ] && [ ! -e "$b/.factory/bare" ] || fail "move: folder without status.md moved"
 e=$(bash "$ft" -C "$a" path empty); printf '\n \n' > "$e/status.md"; no bash "$ft" move empty "$a" "$b"
 [ -f "$a/.factory/empty/status.md" ] && [ ! -e "$b/.factory/empty" ] || fail "move: empty status.md moved"
-um=$(bash "$ft" -C "$a" path u work/tasks); ok bash "$ft" log "$um" plan done plan.md approved
+um=$(bash "$ft" -C "$a" path u work/tasks); echo "plan done 2026-12-13T10:00:00Z plan.md approved" > "$um/status.md"
 ok bash "$ft" move u "$a" "$b" work/tasks
 [ -f "$b/work/tasks/u/status.md" ] || fail "move: custom base"
 no bash "$ft" move "Bad" "$a" "$b"
 # x/../out resolves inside both roots, so only the '..' check refuses it.
-v=$(bash "$ft" -C "$a" path v out); ok bash "$ft" log "$v" plan done plan.md approved; mkdir "$a/x"
+v=$(bash "$ft" -C "$a" path v out); echo "plan done 2026-12-13T10:00:00Z plan.md approved" > "$v/status.md"; mkdir "$a/x"
 no bash "$ft" move v "$a" "$b" x/../out
 [ -f "$a/out/v/status.md" ] && [ ! -e "$b/out" ] || fail "move: '..' base not refused"
 no bash "$ft" move s "$a" "$tmp/nowhere"
@@ -211,11 +221,11 @@ printf '%s\n' "intake variant 2026-12-16T10:00:32Z sk-intake -" "review skill 20
 : > "$ck/impl/missing.md"
 [ "$(bash "$ft" calls --check "$ck")" = "calls: all logged" ] || { bash "$ft" calls --check "$ck"; fail "calls --check: all logged"; }
 nr=$(bash "$ft" -C "$tmp" path noresolution)
-ok bash "$ft" log "$nr" intake done decisions.md ok
+ok bash "$ft" log "$nr" intake stopped decisions.md awaiting answer
 ok bash "$ft" call "$nr" intake skill anmarkoulis:intake -
 [ "$(bash "$ft" calls --check "$nr")" = "$(printf 'not checked: variants (no resolution: line in status.md)\ncalls: all logged')" ] || { bash "$ft" calls --check "$nr"; fail "calls --check: no resolution line"; }
 nc=$(bash "$ft" -C "$tmp" path nocalls)
-ok bash "$ft" log "$nc" intake done decisions.md ok
+ok bash "$ft" log "$nc" intake stopped decisions.md awaiting answer
 [ "$(bash "$ft" calls --check "$nc" || true)" = "$(printf 'not checked: variants (no resolution: line in status.md)\nnot logged: step intake')" ] || { bash "$ft" calls --check "$nc"; fail "calls --check: no calls.log"; }
 # an empty status.md must not make calls.log read as status lines
 es=$(bash "$ft" -C "$tmp" path emptystatus)
@@ -248,18 +258,167 @@ else echo "skipped: transcript tokens (no jq)"; fi
 seed; CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid bash "$ft" log --tokens 5k "$tk" tier done tier.md T1 >/dev/null
 [ "$(bash "$ft" last "$tk" | nt)" = "tier done T tier.md tokens=5k T1" ] || fail "--tokens wins: $(bash "$ft" last "$tk")"
 # A miss writes the line, exit 0, and no tokens= (not checked, never 0).
-miss() { ok "$@"; [ "$(bash "$ft" last "$tk" | nt)" = "tier done T tier.md miss" ] || fail "miss wrote tokens= or no line: $(bash "$ft" last "$tk")"; }
-seed; CLAUDE_CONFIG_DIR=$cfg miss bash "$ft" log "$tk" tier done tier.md miss
-seed; CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=nofile miss bash "$ft" log "$tk" tier done tier.md miss
-seed; CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID='*' miss bash "$ft" log "$tk" tier done tier.md miss
+miss() { ok "$@"; [ "$(bash "$ft" last "$tk" | nt)" = "tier done T tier.md T1: miss" ] || fail "miss wrote tokens= or no line: $(bash "$ft" last "$tk")"; }
+seed; CLAUDE_CONFIG_DIR=$cfg miss bash "$ft" log "$tk" tier done tier.md T1: miss
+seed; CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=nofile miss bash "$ft" log "$tk" tier done tier.md T1: miss
+seed; CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID='*' miss bash "$ft" log "$tk" tier done tier.md T1: miss
 echo "intake done 2026-11-22 decisions.md date-only" > "$tk/status.md"
-CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid miss bash "$ft" log "$tk" tier done tier.md miss
+CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid miss bash "$ft" log "$tk" tier done tier.md T1: miss
 echo "intake done 2021-01-01T00:00:00Z decisions.md after-all" > "$tk/status.md"
-CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid miss bash "$ft" log "$tk" tier done tier.md miss
-: > "$tk/status.md"; CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid miss bash "$ft" log "$tk" tier done tier.md miss
+CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid miss bash "$ft" log "$tk" tier done tier.md T1: miss
+: > "$tk/status.md"; CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid ok bash "$ft" log "$tk" intake stopped decisions.md x
+[ "$(bash "$ft" last "$tk" | nt)" = "intake stopped T decisions.md x" ] || fail "tokens on a first line: $(bash "$ft" last "$tk")"
 nojq="$tmp/nojq"; mkdir "$nojq"
 for b in /bin/* /usr/bin/*; do n=${b##*/}; [ "$n" = jq ] || [ -L "$nojq/$n" ] || ln -s "$b" "$nojq/$n"; done
 ln -sf "$BASH" "$nojq/bash"
-seed; PATH=$nojq CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid miss bash "$ft" log "$tk" tier done tier.md miss
+seed; PATH=$nojq CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid miss bash "$ft" log "$tk" tier done tier.md T1: miss
+
+# Order and stops (#100). Each `want` line is legal; each `deny` is refused, names the cause and writes nothing.
+fresh() { o=$(bash "$ft" -C "$tmp" path "$1"); : > "$o/status.md"; }
+want() { local out; out=$(bash "$ft" log "$o" "$@" 2>&1) || fail "refused in ${o##*/}: $* ($out)"; }
+deny() {
+  local why=$1 out was; shift; was=$(cat "$o/status.md")
+  out=$(bash "$ft" log "$o" "$@" 2>&1) && fail "accepted in ${o##*/}: $*"
+  case "$out" in "factory-task: "*"$why"*) ;; *) fail "wrong message for '$*': $out" ;; esac
+  [ "$(cat "$o/status.md")" = "$was" ] || fail "refused line was written: $*"
+}
+begin() { # NAME TIER: intake and tier done, at T2 with the intake stop answered
+  fresh "$1"
+  want intake stopped decisions.md awaiting answer
+  want tier done tier.md "$2: because"
+  want intake done decisions.md "user: continue"
+}
+
+# T0: no stops, no simplify
+fresh t0
+deny "tier needs an intake line" tier done tier.md T0: x
+deny "understand needs intake" understand done spec.md x
+deny "intake done needs tier" intake done decisions.md x
+want intake stopped decisions.md awaiting answer
+deny "T0, T1 or T2" tier done tier.md small
+deny "T0, T1 or T2" tier done tier.md T10: x
+want tier done tier.md T0: x
+deny "understand needs intake" understand skipped ticket.md T0 fast path
+want intake done decisions.md inactive stop at T0
+deny "build needs understand" build done impl/status.md x
+want understand skipped ticket.md T0 fast path
+want plan done plan.md x
+deny "review needs build" review done review.md x
+want build done impl/status.md x
+deny "finalize needs review" finalize done pr-body.md x
+want review done review.md x
+deny "finalize needs verify" finalize stopped pr-body.md awaiting answer
+want verify done verify.md x
+want verify done verify.md "corrects the line before"
+want finalize done pr-body.md x
+want retro done status.md no friction
+
+# T1: simplify in round 1 only, loops, going back
+begin t1 T1
+want spec stopped spec.md awaiting answer
+want spec done spec.md x
+want understand done spec.md x
+want plan stopped plan.md awaiting answer
+want plan done plan.md "user: continue"
+deny "loop needs a finished build" review loop review.md "→build x"
+want build stopped impl/status.md worker blocked
+want build done impl/status.md x
+deny "review needs simplify" review done review.md x
+deny "after the last build" build done impl/status.md again
+want simplify done simplify/inventory-diff.md x
+want review loop review.md "→build x"
+deny "review needs build" review done review.md x
+deny "loop needs a finished build" review loop review.md "→build again"
+want ship stopped status.md loop cap 3 reached
+want ship done status.md loop cap raised to 4
+want build done impl/status.md round 2 ← review: x
+deny "verify needs review" verify done verify.md x
+want review done review.md x
+want qa-tests skipped verify/qa.md no suite
+want verify loop verify.md "→build x"
+deny "verify needs build" verify done verify.md x
+want build done impl/status.md round 3 ← verify: x
+want review done review.md x
+want verify done verify.md x
+want finalize loop pr-body.md "→build CI"
+want plan stopped plan.md awaiting answer
+want plan done plan.md "user: continue"
+want build done impl/status.md x
+deny "verify needs simplify" verify done verify.md x
+want simplify done simplify/inventory-diff.md x
+want review done review.md x
+want understand changed spec.md user: other goal
+deny "plan needs understand" plan stopped plan.md awaiting answer
+want understand done spec.md x
+want tier done tier.md T2: riskier
+deny "verify needs plan" verify done verify.md x
+want plan stopped plan.md awaiting answer
+want retro done retro.md stopped early
+deny "only review, verify or finalize" plan loop plan.md "→build x"
+deny "unknown step" verfy done verify.md x
+
+# skipped: known reasons only
+begin skips T1
+deny "skipped needs one of" understand skipped spec.md not needed
+deny "skipped needs one of" understand skipped ticket.md T0 fast path
+deny "skipped needs one of" understand skipped - "user: "
+deny "skipped needs one of" understand skipped - abc12
+want understand skipped - 6e84972
+want plan skipped - 6e849724674851f05a2d824c051b011bc67ecc1e
+want build skipped - 6e84972 committed before intake
+want review skipped - user: skip review
+want verify skipped - anmarkoulis:verify not available
+want finalize done pr-body.md x
+
+# Active stops
+begin t2 T2
+deny "understand is an active stop" understand done spec.md "user: continue"
+want understand stopped spec.md awaiting answer
+deny "understand is an active stop" understand done spec.md approved
+deny "understand is an active stop" understand done spec.md "user: "
+want understand changed spec.md user: x
+deny "understand is an active stop" understand done spec.md "user: continue"
+want understand stopped spec.md type unknown
+deny "understand is an active stop" understand done spec.md "user: continue"
+want understand stopped spec.md awaiting answer
+want understand done spec.md "user: continue"
+want plan stopped plan.md awaiting answer
+want understand stopped spec.md awaiting answer
+want understand done spec.md "user: continue"
+deny "plan is an active stop" plan done plan.md "user: continue"
+fresh t2intake
+want intake stopped decisions.md awaiting answer
+want tier done tier.md T2: x
+deny "intake is an active stop" intake done decisions.md x
+want intake done decisions.md "user: continue"
+
+# stops: line
+fresh stopsline
+deny "after the tier line" ship done status.md stops: plan
+begin stopsline T1
+deny "no stop named" ship done status.md stops: build
+deny "no stop named" ship done status.md stops: plan none
+deny "stops: needs" ship done status.md stops:
+want ship done status.md stops: understand verify
+deny "understand is an active stop" understand done spec.md x
+want understand stopped spec.md awaiting answer
+want understand done spec.md "user: continue"
+want plan done plan.md x
+want ship done status.md stops: none
+want understand done spec.md x
+want tier done tier.md T1: again
+deny "plan is an active stop" plan done plan.md x
+
+# An older run's lines are folded, never refused; a tier that can't be read counts as T2.
+fresh old
+printf '%s\n' "intake done 2026-11-22 decisions.md" "tier done 2026-11-22 tier.md" "finalize done 2026-11-22 pr-body.md x" > "$o/status.md"
+deny "understand is an active stop" understand done spec.md x
+want tier done tier.md T1: x
+want understand done spec.md x
+# cost= and tokens= sit before the reason and never hide it; -C does not lose the table.
+printf '%s\n' "plan stopped 2026-12-19T10:00:00Z plan.md cost=\$1 tokens=5k awaiting answer" >> "$o/status.md"
+ok bash "$ft" log --cost 0.1 --tokens 5k "$o" plan done plan.md "user: continue"
+begin relative T0
+(cd "$(dirname "$ft")" && ok bash factory-task -C "$tmp" log "$o" understand skipped ticket.md T0 fast path)
 
 echo "factory-task: all checks passed"

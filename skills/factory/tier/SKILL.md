@@ -49,7 +49,7 @@ and update the heading.
 
 By the **confirmation** policy (default: confirm T2, announce T0 and T1): to confirm, ask "T2 because
 <reason>. Continue at T2?" and wait; to announce, say the tier and reason in one line and continue unless the user
-interrupts. Log `ft log <folder> tier done tier.md <tier>: <why>`. Then print the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next). The announce line is part of it.
+interrupts. Log `ft log <folder> tier done tier.md <tier>: <why>` (the script reads the tier from it). Then print the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next). The announce line is part of it.
 
 ## Per-run asks and lasting changes
 

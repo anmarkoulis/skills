@@ -12,6 +12,8 @@
 #       [cost=$<usd>] [tokens=<n>] [<reason>]. The time is written here, in UTC. Without
 #       --tokens, tokens= is read from the Claude Code session transcript (with jq): what the
 #       session used since the previous line; absent on any miss (#99).
+#       A step out of order, or a `done` at an active stop nobody answered, is refused: the
+#       table is contracts/transitions, the rules are in contracts/status.md (#100).
 #   factory-task call [--model M] FOLDER STEP KIND NAME FILE [REASON...]
 #       Append one calls.log line: <step> <kind> <YYYY-MM-DDTHH:MM:SSZ> <name> <file>
 #       [model=<m>] [<reason>]. KIND is variant|skill|method|agent; an agent needs --model.
@@ -84,6 +86,86 @@ check_step_file_reason() {
   case "$3" in *$'\n'*|*$'\r'*) die "reason must be one line" ;; esac
 }
 
+# Refuses LINE when the lines already in FOLDER do not allow it (#100). Every line is folded into
+# which steps stand finished; only LINE is checked, so an older run's folder still resumes.
+check_transition() {
+  local why
+  why=$({ cat "$1/status.md"; printf '\n%s\n' "$2"; } | awk '
+    function reason(   r) {
+      r = $0; sub(/^ *[^ ]+ +[^ ]+ +[^ ]+ +[^ ]+ */, "", r); sub(/^cost=[^ ]+ */, "", r); sub(/^tokens=[^ ]+ */, "", r)
+      return r
+    }
+    function refuse(m) { print m; bad = 1; exit 1 }
+    function at(list) { return index(list, tier) > 0 }
+    function known_skip(r) {
+      if (r ~ /^user: *[^ ]/ || r ~ /^[^ ]+ not available( |$)/) return 1
+      if (r ~ /^T0 fast path( |$)/) return tier == "T0"
+      return match(r, /^[0-9a-f]+/) && RLENGTH >= 7 && RLENGTH <= 40 && substr(r, RLENGTH + 1) ~ /^( |$)/
+    }
+    function check(s, st, r,   i, m, w) {
+      if (s == "ship" && st == "done" && r ~ /^stops:/) {
+        if (!ok["tier"]) refuse("log the stops: line after the tier line, which resets it")
+        m = split(r, w, " ")
+        if (m < 2) refuse("stops: needs the active steps, or none")
+        for (i = 2; i <= m; i++) if (!(w[i] == "none" && m == 2) && (!(w[i] in pos) || stop[w[i]] == "-")) refuse("no stop named " w[i])
+        return
+      }
+      if (s in free) return
+      if (!(s in pos)) refuse("unknown step " s "; the steps are in contracts/transitions")
+      if (st == "skipped" && !known_skip(r)) refuse("skipped needs one of these reasons: user: <words>, <skill> not available, <commit sha>, T0 fast path (T0 only)")
+      if (s == "retro") return
+      if (st == "loop") {
+        if (pos[s] < pos["review"]) refuse("only review, verify or finalize can loop, not " s)
+        if (!ok["build"]) refuse("a loop needs a finished build first")
+        return
+      }
+      if (s == "tier") {
+        if (!seen["intake"]) refuse("tier needs an intake line first")
+        if (st == "done" && r !~ /^T[012]([^0-9A-Za-z]|$)/) refuse("the reason of tier done must start with T0, T1 or T2")
+        return
+      }
+      if (s == "intake" && st == "done" && !ok["tier"]) refuse("intake done needs tier done first, which decides the intake stop")
+      for (i = 1; i < pos[s]; i++)
+        if (at(need[name[i]]) && !ok[name[i]] && !(name[i] == "simplify" && no_simplify))
+          refuse(s " needs " name[i] " done or skipped first (tier " tier ")")
+      if (s == "build" && built) refuse("build needs a review, verify or finalize loop, or a new plan, after the last build")
+      if (st == "done" && (stops == "" ? at(stop[s]) : index(stops, " " s " ")) && !(last[s] ~ /^stopped awaiting answer/ && r ~ /^user: *[^ ]/))
+        refuse(s " is an active stop: log \"" s " stopped <file> awaiting answer\", ask, then \"" s " done <file> user: <answer>\"")
+    }
+    function fold(s, st, r,   i, from) {
+      if (s == "ship" && st == "done" && r ~ /^stops:/) stops = substr(r, 7) " "
+      if (!(s in pos) || s == "retro") return
+      seen[s] = 1
+      if (s == "tier") {
+        ok[s] = (st == "done" || st == "skipped"); stops = ""
+        tier = (st == "done" && r ~ /^T[012]([^0-9A-Za-z]|$)/) ? substr(r, 1, 2) : "T2"
+        return
+      }
+      from = (st == "loop") ? pos["build"] : pos[s]
+      for (i = from; i <= n; i++) if (name[i] != "tier") { ok[name[i]] = 0; delete last[name[i]] }
+      last[s] = st " " r
+      if (pos[s] < pos["build"]) built = no_simplify = 0
+      if (st == "loop") { built = 0; no_simplify = 1 }
+      if (st == "done" || st == "skipped") {
+        ok[s] = 1
+        if (s == "build") { built = 1; if (st == "skipped") no_simplify = 1 }
+      }
+    }
+    BEGIN { tier = "T2" }
+    NF == 0 || (FILENAME == ARGV[1] && /^#/) { next }
+    FILENAME == ARGV[1] && $1 == "free" { for (i = 2; i <= NF; i++) free[$i] = 1; next }
+    FILENAME == ARGV[1] { pos[$1] = ++n; name[n] = $1; need[$1] = $2; stop[$1] = $3; next }
+    s != "" { fold(s, st, r) }
+    { s = $1; st = $2; r = reason() }
+    END {
+      if (bad) exit 1
+      if (!n) refuse("cannot read contracts/transitions")
+      check(s, st, r)
+    }
+  ' "$here/transitions" -) || die "${why:-cannot check the order of steps}"
+}
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) # before -C changes the directory
 if [ "${1:-}" = "-C" ]; then
   [ -d "${2:-}" ] || die "bad -C directory: ${2:-}"
   cd "$2"; shift 2
@@ -135,6 +217,7 @@ case "$cmd" in
     [ -z "$cost" ] || fields="$fields cost=\$$cost"
     [ -z "$tokens" ] || fields="$fields tokens=$tokens"
     line="$step $state $now $file${fields}${reason:+ $reason}"
+    check_transition "$folder" "$line"
     printf '%s\n' "$line" >> "$folder/status.md"
     printf '%s\n' "$line"
     ;;

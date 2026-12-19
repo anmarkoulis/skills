@@ -1,8 +1,8 @@
 # Stops per tier
 
-Core defaults. A layer may add or remove stops per tier (`ship`'s **stops per tier** override point); a removal
+Core defaults; [transitions](../../../contracts/transitions) holds the same table for the script. A layer may add or remove stops per tier (`ship`'s **stops per tier** override point); a removal
 carries a reason, logged as `ship … loosened:`. The user can also ask for one in the current run ("also stop at
-verify"); `ship` applies it at once and `tier.md` records it.
+verify"); `ship` applies it at once, logs the `stops:` line, and `tier.md` records it.
 
 | Stop | After | File shown | T0 | T1 | T2 | "change" means |
 |---|---|---|---|---|---|---|
