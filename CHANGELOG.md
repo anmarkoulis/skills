@@ -1,3 +1,9 @@
+## [0.24.0](https://github.com/anmarkoulis/skills/compare/v0.23.0...v0.24.0) (2026-12-19)
+
+### Features
+
+* lock T2 plan, review and PR stops against layers ([#116](https://github.com/anmarkoulis/skills/issues/116)) ([23e44bd](https://github.com/anmarkoulis/skills/commit/23e44bd9ce6097abab2d8e661fefbd1ff4120d33)), closes [#106](https://github.com/anmarkoulis/skills/issues/106)
+
 ## [0.23.0](https://github.com/anmarkoulis/skills/compare/v0.22.0...v0.23.0) (2026-12-19)
 
 ### Features
