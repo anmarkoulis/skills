@@ -1,6 +1,6 @@
 # 20. Enforce step order and stops in factory-task
 
-Date: 2026-12-19. Status: accepted.
+Date: 2026-12-19. Status: accepted; amended by [ADR 22](0022-locked-stops.md).
 
 ## Context
 

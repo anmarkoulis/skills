@@ -13,7 +13,8 @@
 #       --tokens, tokens= is read from the Claude Code session transcript (with jq): what the
 #       session used since the previous line; absent on any miss (#99).
 #       A step out of order, or a `done` at an active stop nobody answered, is refused: the
-#       table is contracts/transitions, the rules are in contracts/status.md (#100).
+#       table is contracts/transitions, the rules are in contracts/status.md (#100). So is a
+#       `stops:` line that drops a locked stop without the user's words (#106).
 #   factory-task call [--model M] FOLDER STEP KIND NAME FILE [REASON...]
 #       Append one calls.log line: <step> <kind> <YYYY-MM-DDTHH:MM:SSZ> <name> <file>
 #       [model=<m>] [<reason>]. KIND is variant|skill|method|agent; an agent needs --model.
@@ -150,12 +151,17 @@ check_transition() {
       if (r ~ /^T0 fast path( |$)/) return tier == "T0"
       return match(r, /^[0-9a-f]+/) && RLENGTH >= 7 && RLENGTH <= 40 && substr(r, RLENGTH + 1) ~ /^( |$)/
     }
-    function check(s, st, r,   i, m, w) {
+    function listed(r) { sub(/ user:.*/, "", r); return r } # the steps of a stops: line, without the words of the user
+    function check(s, st, r,   i, m, w, l) {
       if (s == "ship" && st == "done" && r ~ /^stops:/) {
         if (!ok["tier"]) refuse("log the stops: line after the tier line, which resets it")
-        m = split(r, w, " ")
+        l = listed(r); m = split(l, w, " ")
         if (m < 2) refuse("stops: needs the active steps, or none")
         for (i = 2; i <= m; i++) if (!(w[i] == "none" && m == 2) && (!(w[i] in pos) || stop[w[i]] == "-")) refuse("no stop named " w[i])
+        if (l != r && r !~ / user: *[^ ]/) refuse("user: needs the words of the user")
+        if (l != r) return
+        for (i = 1; i <= n; i++) if (at(lock[name[i]]) && !index(l " ", " " name[i] " "))
+          refuse(name[i] " is a locked stop at " tier ": no layer can remove it; only the user can, for this run: end the line with user: <their words>")
         return
       }
       if (s in free) return
@@ -181,7 +187,7 @@ check_transition() {
         refuse(s " is an active stop: log \"" s " stopped <file> awaiting answer\", ask, then \"" s " done <file> user: <answer>\"")
     }
     function fold(s, st, r,   i, from) {
-      if (s == "ship" && st == "done" && r ~ /^stops:/) stops = substr(r, 7) " "
+      if (s == "ship" && st == "done" && r ~ /^stops:/) stops = substr(listed(r), 7) " "
       if (!(s in pos) || s == "retro") return
       seen[s] = 1
       if (s == "tier") {
@@ -202,7 +208,7 @@ check_transition() {
     BEGIN { tier = "T2" }
     NF == 0 || (FILENAME == ARGV[1] && /^#/) { next }
     FILENAME == ARGV[1] && $1 == "free" { for (i = 2; i <= NF; i++) free[$i] = 1; next }
-    FILENAME == ARGV[1] { pos[$1] = ++n; name[n] = $1; need[$1] = $2; stop[$1] = $3; next }
+    FILENAME == ARGV[1] { pos[$1] = ++n; name[n] = $1; need[$1] = $2; stop[$1] = $3; lock[$1] = $4; next }
     s != "" { fold(s, st, r) }
     { s = $1; st = $2; r = reason() }
     END {

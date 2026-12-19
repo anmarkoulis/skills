@@ -88,7 +88,10 @@ show the file, ask **continue / change / stop here**. At an inactive stop, log
 `ft log <folder> <step> done <file> <reason>`, print the step report and continue. Asks inside a step are never skipped.
 
 When a layer or the user adds or removes a stop, log the full list of active stops after the tier line:
-`ft log <folder> ship done status.md stops: <steps, or none>`. `ft log` refuses a step out of order or an
+`ft log <folder> ship done status.md stops: <steps, or none>`. A layer that removes a
+[locked stop](../../../contracts/layers.md#locked-stops) is refused: keep the stop, name the layer to the user, log
+`ft log <folder> ship done status.md "refused: <prefix> cannot remove the <stop> stop at T2"` and continue. When
+the user drops one for this run, end the `stops:` line with `user: <their words>`. `ft log` refuses a step out of order or an
 unanswered stop ([order and stops](../../../contracts/status.md#order-and-stops)). When the user asks to leave out a
 step, log `ft log <folder> <step> skipped - user: <their words>`.
 
@@ -137,6 +140,6 @@ resumes this task folder at the next step. Repeat after each further 10%.
 
 | Point | Default | Allowed |
 |---|---|---|
-| stops per tier | the table in [stops.md](stops.md) | `set`: add or remove stops per tier; a removal carries a reason, logged as `ship … loosened:` |
+| stops per tier | the table in [stops.md](stops.md) | `set`: add or remove stops per tier; a removal carries a reason, logged as `ship … loosened:`; a [locked stop](../../../contracts/layers.md#locked-stops) cannot be removed |
 | max build rounds | T0 2, T1 3, T2 3 | `set`: a number per tier |
 | task folder search | `.factory/*/status.md` | follows `intake`'s task folder location; not set here |

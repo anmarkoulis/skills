@@ -60,6 +60,8 @@ tiers that require each and the tiers where its stop is active. Never work aroun
   only for an answer the user gave in this run.
 - **Changed stops.** When a layer or the user changes the tier's stops, `ship` logs the full list of active ones,
   `ship done status.md stops: plan verify` or `stops: none`. It holds until the next tier line, so log it again after a re-tier.
+  At T2 a list without a [locked stop](layers.md#locked-stops) is refused, unless the line ends with the user's own
+  words: `stops: intake understand plan verify finalize user: skip the review stop this once`.
 - **Jumps.** Leaving out a required step takes one `skipped` line per step, with one of these reasons:
   `user: <their words>`, `<skill> not available`, `<commit sha>`, or at T0 `T0 fast path`.
 - `ship`, `spec`, `debugging`, `qa-tests` and `manual-test` lines are not order-checked. Any other step name is refused.

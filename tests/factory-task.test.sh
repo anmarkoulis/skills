@@ -410,6 +410,32 @@ want understand done spec.md x
 want tier done tier.md T1: again
 deny "plan is an active stop" plan done plan.md x
 
+# Locked stops (#106): at T2 only the user drops the plan, review or finalize stop.
+begin locked T2
+deny "plan is a locked stop at T2: no layer can remove it; only the user can, for this run: end the line with user: <their words>" ship done status.md stops: review finalize
+deny "review is a locked stop" ship done status.md stops: intake understand plan verify finalize
+deny "finalize is a locked stop" ship done status.md stops: plan review
+deny "plan is a locked stop" ship done status.md stops: none
+deny "user: needs" ship done status.md "stops: plan finalize user: "
+deny "no stop named" ship done status.md "stops: plan build user: x"
+want ship done status.md stops: plan review finalize
+want understand done spec.md x
+want ship done status.md "stops: plan finalize user: skip the review and verify stop this once"
+deny "plan is an active stop" plan done plan.md x
+want plan stopped plan.md awaiting answer
+want plan done plan.md "user: continue"
+want build done impl/status.md x
+want simplify done simplify/inventory-diff.md x
+want review done review.md x
+want verify done verify.md x
+deny "finalize is an active stop" finalize done pr-body.md x
+want ship done status.md "stops: none user: no stops"
+want finalize done pr-body.md x
+begin lockedlow T0
+want ship done status.md stops: none
+want tier done tier.md T2: riskier
+deny "plan is a locked stop" ship done status.md stops: none
+
 # An older run's lines are folded, never refused; a tier that can't be read counts as T2.
 fresh old
 printf '%s\n' "intake done 2026-11-22 decisions.md" "tier done 2026-11-22 tier.md" "finalize done 2026-11-22 pr-body.md x" > "$o/status.md"
