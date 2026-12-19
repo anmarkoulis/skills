@@ -1,3 +1,9 @@
+## [0.23.0](https://github.com/anmarkoulis/skills/compare/v0.22.0...v0.23.0) (2026-12-19)
+
+### Features
+
+* lock a task folder to one run at a time ([#115](https://github.com/anmarkoulis/skills/issues/115)) ([ac4e7b7](https://github.com/anmarkoulis/skills/commit/ac4e7b73fd053755d129590fdef36f193f1b84e3)), closes [#101](https://github.com/anmarkoulis/skills/issues/101)
+
 ## [0.22.0](https://github.com/anmarkoulis/skills/compare/v0.21.0...v0.22.0) (2026-12-19)
 
 ### Features
