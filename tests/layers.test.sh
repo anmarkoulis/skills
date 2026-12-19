@@ -60,6 +60,24 @@ $f: $link"
 done
 [ -z "$broken" ] || fail "anchor links that do not resolve:$broken"
 
+# contracts/transitions holds what ship's pipeline table and stops.md say (#100): the same rows, built from each.
+from_docs() {
+  awk -F ' *\\| *' '
+    FNR == NR { # stops.md first: stop | After | file | T0 | T1 | T2
+      if ($7 ~ /^(–|on)$/) for (t = 0; t < 3; t++) if ($(5 + t) == "on") at[$3] = at[$3] (at[$3] ? "," : "") "T" t
+      next
+    }
+    /^## / { on = ($0 == "## Pipeline") }
+    on && $2 ~ /^[0-9]+$/ { print $3, ($4 ~ /from T1/ ? "T1,T2" : "T0,T1,T2"), (at[$3] ? at[$3] : "-") }
+  ' skills/factory/ship/stops.md skills/factory/ship/SKILL.md
+}
+from_table() { awk 'NF && !/^#/ && $1 != "free" { print $1, $2, $3 }' "$1"; }
+sed 's/^plan .*/plan T0,T1,T2 T2/' contracts/transitions > "$tmp/drifted"
+[ "$(from_table "$tmp/drifted")" != "$(from_docs)" ] || fail "transitions drift not detected"
+[ "$(from_docs | wc -l)" -eq 10 ] || fail "ship's pipeline table not read: $(from_docs)"
+[ "$(from_table contracts/transitions)" = "$(from_docs)" ] || fail "contracts/transitions differs from ship's tables:
+$(diff <(from_table contracts/transitions) <(from_docs))"
+
 # Workers read a brief, never a whole step skill (#99).
 for a in task-reviewer:review/reviewer-brief bug-diagnoser:debugging/diagnoser-brief \
   qa-runner:qa-tests/runner-brief manual-tester:manual-test/tester-brief; do

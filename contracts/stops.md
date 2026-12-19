@@ -10,7 +10,8 @@ asking, log `<step> stopped <time> <file> awaiting answer`.
 - **Summary in the question:** put the 3–5 line summary in the question text itself; the question dialog can
   hide what was printed before it.
 
-- **continue**: log `<step> done <time> <file> <what happened>`, go on.
+- **continue**: log `<step> done <time> <file> user: <the answer, and what happened>`, go on. Without the
+  `awaiting answer` line and the `user: ` the script refuses it ([order and stops](status.md#order-and-stops)).
 - **change**: apply the correction, log `<step> changed … <reason>`, re-run the step, stop again. A change at
   verify or review that needs code is a loop to `build` ([status.md](status.md#statusmd)).
 - **stop here**: log `<step> stopped <time> <file>` and end.

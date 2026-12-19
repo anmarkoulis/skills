@@ -6,8 +6,8 @@
 
 Write lines only through the script. It writes the UTC time (`date -u +%FT%TZ`), so the time is never typed by the
 caller, and checks the step name, the state, a file without whitespace, a one-line reason, the reason a `done` or
-`skipped` needs, the `→build` a `loop` starts with and a reason that does not start with `cost=` or `tokens=`; the
-rest of the rules below are conventions. `--cost` (digits, up to 4 decimals) and `--tokens` (digits with an
+`skipped` needs, the `→build` a `loop` starts with, a reason that does not start with `cost=` or `tokens=`, and the
+[order and stops](#order-and-stops); the rest of the rules below are conventions. `--cost` (digits, up to 4 decimals) and `--tokens` (digits with an
 optional `k` or `m`) sit between the file and the reason, each only when given and never empty:
 
 ```
@@ -39,6 +39,29 @@ bash <this folder>/factory-task cost <folder>
   `review loop <time> <file> →build user: <change>`; it counts toward the cap like any other round.
 - Facts that are not step events use step `ship`: `ship done <time> status.md layers: me (user) < acme, shop (repo) (from ~/.claude/CLAUDE.md; AGENTS.md)`,
   `ship done <time> status.md fallback: <what> → <what>`, `ship done <time> status.md loosened: <rule> because <reason>`.
+
+## Order and stops
+
+`log` refuses a line the run is not ready for: it exits 2, writes nothing and says what is missing
+([ADR 20](../docs/decisions/0020-enforced-transitions.md)). [transitions](transitions) lists the steps in order, the
+tiers that require each and the tiers where its stop is active. Never work around a refusal by editing
+`status.md`: do or log what it names.
+
+- **Order.** A step needs every earlier step its tier requires `done` or `skipped`. Going back is always legal and
+  clears the steps after it; a `tier` line clears none. `intake done` needs the tier. `retro` needs no earlier step.
+- **Build** runs once per plan, then again only after a `loop`, which needs a finished build. After a loop, or a
+  `build skipped`, simplify is not required.
+- **Tier.** The reason of `tier done` starts with `T0`, `T1` or `T2`. A last tier line without one counts as T2.
+  After a re-tier from T0, review needs simplify too, even when build is already done.
+- **Active stops.** `done` needs `<step> stopped … awaiting answer` as that step's last line and a reason that
+  starts with `user: ` and gives the answer (`plan done plan.md "user: continue, 5 tasks kept"`). Write `user: `
+  only for an answer the user gave in this run.
+- **Changed stops.** When a layer or the user changes the tier's stops, `ship` logs the full list of active ones,
+  `ship done status.md stops: plan verify` or `stops: none`. It holds until the next tier line, so log it again after a re-tier.
+- **Jumps.** Leaving out a required step takes one `skipped` line per step, with one of these reasons:
+  `user: <their words>`, `<skill> not available`, `<commit sha>`, or at T0 `T0 fast path`.
+- `ship`, `spec`, `debugging`, `qa-tests` and `manual-test` lines are not order-checked. Any other step name is refused.
+- Only the new line is checked, never the lines already there, so an older run's folder still resumes.
 
 ## Loop cap
 
