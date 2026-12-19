@@ -76,6 +76,10 @@ Do not commit, push or change anything outside the task folder and the approved 
 Log `ft log <folder> retro done retro.md <lessons in one line>`, or `ft log <folder> retro stopped skill-fixes.md awaiting approval` when the user
 stopped before answering. Then print the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 
+Only when the caller passed a `report: short` line: append that report to `reports/retro.md` in the task folder instead, and
+print this one line and nothing else: `retro: <verdict>, <what happened>. Report: <absolute path of reports/retro.md>`.
+Without that line, print the full report: the paragraph, the verdict, absolute paths, what comes next.
+
 ## Override points
 
 | Point | Default | Allowed |

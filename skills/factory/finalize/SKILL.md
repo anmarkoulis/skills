@@ -81,6 +81,10 @@ Log `ft log <folder> finalize stopped pr-body.md awaiting answer` when the tier 
 `ft log <folder> finalize done pr-body.md <PR url> <what was committed and pushed>`. Either way, before any cleanup (section 5).
 Then print the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 
+Only when the caller passed a `report: short` line: append that report to `reports/finalize.md` in the task folder instead, and
+print this one line and nothing else: `finalize: <verdict>, <what happened>. Report: <absolute path of reports/finalize.md>`.
+Without that line, print the full report: the paragraph, the verdict, absolute paths, what comes next.
+
 ## Override points
 
 | Point | Default | Allowed |

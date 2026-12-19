@@ -12,7 +12,8 @@ says. Rules: [status](../../../contracts/status.md), [results](../../../contract
 file stands in for (understand, plan, build, review, verify, retro) when it exists, log each `ft call <folder> <step> variant <name> -`, and
 use what they set below (test, lint and L1 commands, extra brief rules, review rules file). Before each step
 below, log `ft call <folder> <step> method fast-path -`. Each step logs its status line when it ends, not batched with the next, and
-prints a step report of a few lines.
+gives its step report: with `report: short`, the one line alone, its path being the file the step logged (the
+steps below write no `reports/` file); with `full`, a few lines.
 
 1. **understand.** Read the code the request touches. If it already does what is asked, say so and ask before
    going on. Log `ft log <folder> understand skipped ticket.md T0 fast path` and
@@ -38,3 +39,5 @@ prints a step report of a few lines.
 6. **finalize.** Run `anmarkoulis:finalize` as `ship`'s "Running a step" says.
 7. **retro.** One line, no `retro.md`: `ft log <folder> retro done status.md <friction in a few words, or no
    friction>`. When the friction deserves a skill edit, say so and offer the full `anmarkoulis:retro`.
+   Then run `ft recap <folder> <base>` and copy its output into the reply line for line, the paths and the `Code:`
+   line included, as `ship`'s Stops says.

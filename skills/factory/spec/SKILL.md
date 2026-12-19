@@ -72,6 +72,10 @@ Once every row is answered, show `spec.md` and ask for approval, as a
 `ft log <folder> spec changed spec.md <reason>` and go back to step 5. Once approved, `anmarkoulis:tracker`
 `post spec spec.md` and record where it went in `decisions.md`. Log `ft log <folder> spec done spec.md <what the spec decides>`. Then print the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 
+Only when the caller passed a `report: short` line: append that report to `reports/spec.md` in the task folder instead, and
+print this one line and nothing else: `spec: <verdict>, <what happened>. Report: <absolute path of reports/spec.md>`.
+Without that line, print the full report: the paragraph, the verdict, absolute paths, what comes next.
+
 The user abandons it or cannot answer a blocking row: log `ft log <folder> spec stopped spec-questions.md <reason>`; the
 open rows stay in the file.
 

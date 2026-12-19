@@ -3,6 +3,7 @@
 At a stop, put the file in front of the user, then ask one question: **continue / change / stop here**. Before
 asking, log `<step> stopped <time> <file> awaiting answer`.
 
+- **Recap first:** inside `ship`, the recap (`factory-task recap`) is printed before the file.
 - **Show the content:** print the file in full when it is short, else the sections the question is about. A
   path alone is not showing it.
 - **Full paths:** name every file by its absolute path (`/Users/me/repo/.factory/42-fix-login/plan.md`, not

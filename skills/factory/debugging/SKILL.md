@@ -78,6 +78,10 @@ Log `ft log <folder> debugging done combined.md <root cause in one line>`. Then 
 `ft log <folder> debugging stopped combined.md no root cause`, with the open questions in `combined.md`; `understand`
 asks the user how to go on.
 
+Only when the caller passed a `report: short` line: append that report to `reports/debugging.md` in the task folder instead, and
+print this one line and nothing else: `debugging: <verdict>, <what happened>. Report: <absolute path of reports/debugging.md>`.
+Without that line, print the full report: the paragraph, the verdict, absolute paths, what comes next.
+
 ## Mistakes to avoid
 
 - Passing the claimed cause on as fact: every diagnosis then confirms it.

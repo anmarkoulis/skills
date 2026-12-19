@@ -60,6 +60,10 @@ Log `ft log <folder> plan stopped plan.md awaiting answer`. `ship` shows the pla
 [stop contract](../../../contracts/stops.md#stops) says, with the execution method and the scope table from
 [../ship/stops.md](../ship/stops.md)) when the tier has it, otherwise logs `ft log <folder> plan done plan.md <what the plan covers>`. Then print the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 
+Only when the caller passed a `report: short` line: append that report to `reports/plan.md` in the task folder instead, and
+print this one line and nothing else: `plan: <verdict>, <what happened>. Report: <absolute path of reports/plan.md>`.
+Without that line, print the full report: the paragraph, the verdict, absolute paths, what comes next.
+
 ## Override points
 
 | Point | Default | Allowed |
