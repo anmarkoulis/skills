@@ -19,8 +19,9 @@ lines interleaved (#101). That is rare with one person driving and certain once 
   After that the claim is stale, and a takeover is logged as a `ship` line.
 - `log` releases the claim on a `stopped` line and on `retro done`. A stopped run waits for a person, who may
   answer in another session.
-- Creation uses the shell's noclobber. A takeover happens under a lock directory (`claim.lock`) and replaces the
-  file with a rename, so of several runs one wins.
+- Creation uses the shell's noclobber. A takeover happens under a lock file (`claim.lock`), created the
+  same way, which is then renamed onto the claim, so of several runs one wins. Not `mkdir`: with uutils coreutils
+  (Ubuntu 26.04) several runs can create the same directory (#119).
 
 ## Rejected
 
