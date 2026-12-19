@@ -1,3 +1,9 @@
+## [0.25.0](https://github.com/anmarkoulis/skills/compare/v0.24.0...v0.25.0) (2026-12-19)
+
+### Features
+
+* add dark runs that finish a T0 ticket unattended ([#117](https://github.com/anmarkoulis/skills/issues/117)) ([9ffe080](https://github.com/anmarkoulis/skills/commit/9ffe080f94e43c01bc7077e55b6bce44f5538f3d)), closes [#104](https://github.com/anmarkoulis/skills/issues/104)
+
 ## [0.24.0](https://github.com/anmarkoulis/skills/compare/v0.23.0...v0.24.0) (2026-12-19)
 
 ### Features
