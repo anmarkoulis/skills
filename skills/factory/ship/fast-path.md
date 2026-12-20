@@ -8,6 +8,9 @@ re-tier to T1 or T2 leaves the fast path: the next step runs its full skill. `fi
 with every ask; in a [dark run](dark.md), that file says what replaces each ask. A stop that a layer or the user made active at T0 still runs after its step, as `ship`'s Stops
 says. Rules: [status](../../../contracts/status.md), [results](../../../contracts/results.md).
 
+**Loop cap:** log `ft log <folder> ship done status.md loop cap: <N>` right after the tier line. `ft` refuses a build
+round past it ([loop cap](../../../contracts/status.md#loop-cap)).
+
 **Before the first step:** for each declared layer, lowest first, invoke `<prefix>-<step>` for each step this
 file stands in for (understand, plan, build, review, verify, retro) when it exists, log each `ft call <folder> <step> variant <name> -`, and
 use what they set below (test, lint and L1 commands, extra brief rules, review rules file). Before each step

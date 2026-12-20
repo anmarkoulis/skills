@@ -81,8 +81,10 @@ that path from then on.
   `ft log <folder> simplify done simplify/inventory-diff.md <what changed>`.
 - **Review comes before verify.** A failed review or verify loops to build, and the whole review → verify path
   runs again. **Verify after every build round**, and again if any production line changed after a run.
-- **Loop cap.** Before any loop goes to build, check the cap and the repeated finding, and stop when either
-  trips ([loop cap](../../../contracts/status.md#loop-cap)). The stop runs at every tier.
+- **Loop cap.** After each tier line, log `ft log <folder> ship done status.md loop cap: <N>` with the resolved
+  **max build rounds** for the tier. Before any loop goes to build, check the cap and the repeated finding, and
+  stop when either trips ([loop cap](../../../contracts/status.md#loop-cap)). `ft` refuses a build call or
+  `build done` at the cap. A raise the user allows is logged with `user: <their words>`. The stop runs at every tier.
 - **Retro runs even when the work stopped early.** After it, run `ft recap` again and copy
   its output line for line, as the [recap](#stops) says: it is the run's last output.
 

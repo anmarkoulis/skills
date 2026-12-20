@@ -1,6 +1,6 @@
 # 10. Cap the build loop
 
-Date: 2026-11-22. Status: accepted.
+Date: 2026-11-22. Status: accepted; amended by [ADR 26](0026-enforced-loop-cap.md).
 
 ## Context
 
