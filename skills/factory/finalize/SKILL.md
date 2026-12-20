@@ -36,8 +36,13 @@ issue closed on merge, else `Part of #<id>`), how it was verified (levels and ru
 and the open gaps from `gaps.md`. When there is a **PR template**, `pr-body.md` follows its sections in its
 order, drops its HTML comments, and answers every checklist item: ticked, or struck out with a reason. A box
 left empty is not an answer; the template's sections win over a PR-body skill's own shape. With a PR-body
-skill installed (for example `mattpocock-skills:pr`), use it for the text. Show it, ask, then
-`gh pr create --body-file pr-body.md`. Record the url in `run.md`.
+skill installed (for example `mattpocock-skills:pr`), use it for the text.
+
+At T2, `pr-body.md` must also have a **Rollback** section, after the PR template's own sections when there is one:
+how to undo the change, what a revert won't undo (migrations, sent messages, public API), or "nothing", and how to
+tell a rollback is needed.
+
+Show it, ask, then `gh pr create --body-file pr-body.md`. Record the url in `run.md`.
 
 Compare the ticket with the final diff. If the scope changed, propose a ticket update through `anmarkoulis:tracker`
 and post only after a yes. Then `post decisions decisions.md` (the final list, edited in place, after a yes). Move
