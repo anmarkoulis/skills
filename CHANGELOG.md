@@ -1,3 +1,9 @@
+## [0.30.0](https://github.com/anmarkoulis/skills/compare/v0.29.0...v0.30.0) (2026-12-20)
+
+### Features
+
+* require a rollback plan in T2 PRs ([#130](https://github.com/anmarkoulis/skills/issues/130)) ([0b94690](https://github.com/anmarkoulis/skills/commit/0b946906840e5646580ec91b286a8927da1268e1))
+
 ## [0.29.0](https://github.com/anmarkoulis/skills/compare/v0.28.0...v0.29.0) (2026-12-20)
 
 ### Features
