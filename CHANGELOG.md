@@ -1,3 +1,9 @@
+## [0.29.0](https://github.com/anmarkoulis/skills/compare/v0.28.0...v0.29.0) (2026-12-20)
+
+### Features
+
+* refuse done when its file is missing ([#129](https://github.com/anmarkoulis/skills/issues/129)) ([1e733eb](https://github.com/anmarkoulis/skills/commit/1e733ebd3ef636511a943207814a3293fdbff18d)), closes [#121](https://github.com/anmarkoulis/skills/issues/121)
+
 ## [0.28.0](https://github.com/anmarkoulis/skills/compare/v0.27.0...v0.28.0) (2026-12-20)
 
 ### Features
