@@ -63,14 +63,15 @@ The spec stays in the task folder, uncommitted.
 ## 5. Ledger check
 
 Re-read `spec-questions.md`. While a row has no answer, the spec is not done: list the open rows, get answers,
-or an owner with `deferred` as the answer (the user approves each), then update the ledger and the spec.
+or an owner with `deferred` as the answer (the user approves each), then update the ledger and the spec. Record each
+answer that settles scope with `ft decide <folder> spec decided|rejected user <answer> <why>`.
 
 ## 6. Approve and post
 
 Once every row is answered, show `spec.md` and ask for approval, as a
 [stop](../../../contracts/stops.md#stops) shows a file. On a change, update the spec, log
 `ft log <folder> spec changed spec.md <reason>` and go back to step 5. Once approved, `anmarkoulis:tracker`
-`post spec spec.md` and record where it went in `decisions.md`. Log `ft log <folder> spec done spec.md <what the spec decides>`. Then print the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
+`post spec spec.md` and note where it went in `run.md`. Log `ft log <folder> spec done spec.md <what the spec decides>`. Then print the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
 
 Only when the caller passed a `report: short` line: append that report to `reports/spec.md` in the task folder instead, and
 print this one line and nothing else: `spec: <verdict>, <what happened>. Report: <absolute path of reports/spec.md>`.

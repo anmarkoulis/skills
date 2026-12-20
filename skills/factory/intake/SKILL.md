@@ -33,7 +33,7 @@ Then set up the workspace (section 5) and create the task folder where it will l
 (`42-fix-login`), else from the request. With a worktree the folder is born there and never moves in. Reuse it
 if it exists. Pass the printed absolute path to every later write, starting with the ticket: `tracker`
 `read <id>` (it writes `ticket.md` and `raw/`; also read its comments, parent and siblings), or for a created
-one save it to `raw/<id>.json` and its id and url to `decisions.md`, or the user's words as `ticket.md`.
+one save it to `raw/<id>.json` and its id and url to `run.md`, or the user's words as `ticket.md`.
 
 ## 2. Prior work
 
@@ -78,17 +78,19 @@ scope batch and repeat it at the stop.
 
 Ask until you are about 95% sure what "done" looks like, in a single round: what is in, what is out,
 constraints, plus the **extra scope questions** a layer adds. Pick obvious conventional defaults yourself and say
-so. Then write `decisions.md`:
+so. Then write `run.md`, the run facts (edited in place by later steps), and record each decision with
+`ft decide <folder> intake decided|rejected <by> <text> <why>`, `<by>` being `user`, `layer:<prefix>` when a layer's
+override settled it, or `model` for a default you picked:
 
-- **Decided:** one line each, including worktree or inline, path, branch and base.
-- **Rejected:** each alternative and why.
-- **Confidence:** a percentage and the named missing piece. A bare percentage is not acceptable.
+- **`run.md`:** worktree or inline and its path, branch, base sha, created ticket ids, and the confidence: a
+  percentage and the named missing piece. A bare percentage is not acceptable.
+- **Decided / rejected:** one `ft decide` per decision and per alternative turned down, with the reason.
 
 ## Stop
 
 Log `ft log <folder> intake stopped decisions.md awaiting answer` and summarise in a few lines: ticket, flags,
 workspace, confidence; that summary is part of the [step report](../../../contracts/results.md#step-report) (a plain-words paragraph on what was done and why, the verdict, files by absolute path, what comes next).
-`ship` decides from the tier whether to wait for an answer here. On "change", edit the files, log
+`ship` decides from the tier whether to wait for an answer here. On "change", edit the files (a decision: a new `ft decide --supersedes D<n>` entry), log
 `ft log <folder> intake changed decisions.md <what changed>`, and stop again.
 
 Only when the caller passed a `report: short` line: append that report to `reports/intake.md` in the task folder instead, and

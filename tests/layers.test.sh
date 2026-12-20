@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Fails when a skill with override points does not point to the layer procedure, or when the contract or ship
 # still name a fixed helper list (#70). Run: bash tests/layers.test.sh
+# shellcheck disable=SC2016 # backticks in the grep patterns and samples are literal
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
@@ -118,4 +119,34 @@ for f in SKILL fast-path; do # a retyped recap loses its links
   grep -q 'line for line' "skills/factory/ship/$f.md" || fail "ship/$f.md does not say to copy the recap line for line"
 done
 grep -q '^| report detail |' skills/factory/ship/SKILL.md || fail "ship has no report detail point"
+# Decisions as state (#102): run facts and decisions are two files, and the command is documented.
+grep -q '^| `run.md` |' contracts/task-folder.md || fail "task-folder.md has no run.md row"
+grep -q '^| `decisions.md` | .*decide' contracts/task-folder.md || fail "task-folder.md does not say decisions.md is written by decide"
+grep -q '^## Decisions' contracts/status.md || fail "status.md has no Decisions section"
+grep -q 'factory-task decide' contracts/status.md || fail "status.md does not list the decide command"
+[ -f docs/decisions/0025-decisions-as-state.md ] || fail "ADR 0025 missing"
+# No skill writes decisions.md by hand or reads run facts only from it (#102).
+by_hand() { grep -niE '(write|record|note|goes? (in)?to|answer to).*decisions\.md' "$@" | grep -v 'ft decide' || true; }
+facts_in_decisions() { grep -nE '(branch|base sha|path|[Pp]ush).*decisions\.md|decisions\.md.*(base sha|branch)' "$@" | grep -v 'run\.md' || true; }
+printf 'Record the url in `decisions.md`.\n' > "$tmp/hand.md"; printf 'Record it with `ft decide`.\n' > "$tmp/hand-ok.md"
+[ -n "$(by_hand "$tmp/hand.md")" ] && [ -z "$(by_hand "$tmp/hand-ok.md")" ] || fail "by-hand check does not tell the two samples apart"
+printf 'the base sha from `decisions.md`\n' > "$tmp/facts.md"; printf 'the base sha from `run.md`\n' > "$tmp/facts-ok.md"
+[ -n "$(facts_in_decisions "$tmp/facts.md")" ] && [ -z "$(facts_in_decisions "$tmp/facts-ok.md")" ] || fail "run-facts check does not tell the two samples apart"
+steps=$(git ls-files -- 'skills/factory/*.md')
+# shellcheck disable=SC2086 # paths have no spaces
+[ -z "$(by_hand $steps)" ] || fail "a skill writes decisions.md by hand:
+$(by_hand $steps)"
+# shellcheck disable=SC2086
+[ -z "$(facts_in_decisions $steps)" ] || fail "a skill reads run facts from decisions.md:
+$(facts_in_decisions $steps)"
+grep -q 'run\.md' skills/factory/intake/SKILL.md || fail "intake does not write run.md"
+for f in intake/SKILL understand/SKILL spec/SKILL review/SKILL ship/SKILL ship/stops ship/fast-path ship/dark; do
+  grep -q 'ft decide' "skills/factory/$f.md" || fail "skills/factory/$f.md records decisions without ft decide"
+done
+grep -q 'without `run\.md`.*decisions\.md' skills/factory/ship/SKILL.md || fail "ship's resume has no fallback for a folder without run.md"
+grep -q '^| intake | intake | .*run\.md' skills/factory/ship/stops.md || fail "the intake stop does not show run.md"
+grep -q 'layer:<prefix>' skills/factory/intake/SKILL.md || fail "intake cannot record a layer as the decider"
+grep -q '^## .post decisions' skills/factory/tracker/SKILL.md || fail "tracker has no post decisions"
+grep -q '^| decisions destination |' skills/factory/tracker/SKILL.md || fail "tracker has no decisions destination point"
+for f in plan finalize; do grep -q 'post decisions' "skills/factory/$f/SKILL.md" || fail "$f does not post decisions"; done
 echo "layers: ok"

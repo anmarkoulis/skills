@@ -31,7 +31,7 @@ person's.
   the checklist in [reviewer-brief.md](reviewer-brief.md).
 - **Rules:** the **review rules file** (default `REVIEW.md` at the repo root), read from the base branch
   (`git show <base>:REVIEW.md`), so the change under review cannot edit its own rules.
-- Give the reviewer the text of [reviewer-brief.md](reviewer-brief.md), filled in with the diff against the base sha from `decisions.md`,
+- Give the reviewer the text of [reviewer-brief.md](reviewer-brief.md), filled in with the diff against the base sha from `run.md`,
   `ticket.md`, `plan.md` and the rules.
 - **Who runs it** at T1: a worker picked with `anmarkoulis:delegate`, role `reviewer`, result file
   `review/deep.md`. At T2, deep-review runs in this session and gives each lens its own fresh context; its
@@ -40,8 +40,8 @@ person's.
 ## 3. Agree and fix
 
 Write `review.md`, merging the result files: reviewer, depth, independent or not, and each finding with severity and `file:line`. Show
-the findings with the scope table from [../ship/stops.md](../ship/stops.md); the user keeps or drops each. Dropped
-findings go to `decisions.md` with the reason.
+the findings with the scope table from [../ship/stops.md](../ship/stops.md); the user keeps or drops each. Each
+dropped finding: `ft decide <folder> review rejected user <finding> <reason>`.
 
 - Findings kept that need code: log `ft log <folder> review loop review.md →build <findings, in short>`; `ship` sends it
   to build, then review and verify run again.

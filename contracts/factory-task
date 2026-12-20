@@ -16,6 +16,13 @@
 #       table is contracts/transitions, the rules are in contracts/status.md (#100). So is a
 #       `stops:` line that drops a locked stop without the user's words (#106), and a step line once a
 #       dark run is over its token cap, or its tokens are not counted (#104).
+#   factory-task decide [--supersedes D<n>] FOLDER STEP decided|rejected BY TEXT WHY
+#       Append one numbered entry to decisions.md (created with a "# Decisions" heading; old content is
+#       never changed) and log it as a `ship done` line in status.md, in one call. BY is user,
+#       layer:<prefix> or model. The id is one above the highest "- D<n> " line; --supersedes D<n> ends
+#       the entry with " Supersedes D<n>." Refused, with nothing written, for a step not in
+#       contracts/transitions, an empty or multi-line TEXT or WHY, an unknown or already superseded
+#       entry, or another run's live claim (contracts/status.md, "Decisions"; #102).
 #   factory-task dark FOLDER
 #       Print "not dark", or "dark: <used> of <cap> tokens" when a person approved an unattended
 #       run; exit 1 when the cap is reached or no step since then has tokens (contracts/status.md, "Dark runs"; #104).
@@ -143,6 +150,16 @@ check_step_file_reason() {
   [[ ! $2 =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}(:[0-9]{2})?Z)?$ ]] || die "file looks like a date or time; the script adds the time: $2"
   # A newline would let one call write a second, forged line that resume then trusts.
   case "$3" in *$'\n'*|*$'\r'*) die "reason must be one line" ;; esac
+}
+
+# Prints VALUE without trailing spaces and its full stop, which a decision entry adds itself; dies when
+# it is empty or not one line. NAME is for the message.
+sentence() {
+  local v=$2
+  [ "$v" = "$(printf '%s' "$v" | LC_ALL=C tr -d '\001-\037\177')" ] || die "$1 must be one line, without control characters"
+  v=${v%"${v##*[![:space:]]}"}; v=${v%.}
+  [[ $v =~ [^[:space:]] ]] || die "$1 must not be empty"
+  printf '%s' "$v"
 }
 
 # Folds every line in FOLDER into which steps stand finished, then checks LINE: prints why it is not
@@ -325,6 +342,49 @@ case "$cmd" in
       case "$step $state" in *" stopped"|"retro done") release_claim "$folder" "$id" ;; esac
     fi
     printf '%s\n' "$line"
+    ;;
+  decide)
+    usage="usage: factory-task decide [--supersedes D<n>] FOLDER STEP decided|rejected BY TEXT WHY"
+    sup=''
+    if [ "${1:-}" = --supersedes ]; then [ $# -ge 2 ] || die "$usage"; sup=$2; shift 2; fi
+    [ $# -eq 6 ] || die "$usage"
+    folder=$1 step=$2 verdict=$3 by=$4 text=$5 why=$6
+    [ -f "$folder/status.md" ] || die "no status.md in $folder (run: factory-task path SLUG)"
+    awk -v s="$step" '!/^#/ { for (i = 1; i <= NF; i++) if ($i == s && s != "free" && (i == 1 || $1 == "free")) f = 1 }
+      END { exit !f }' "$here/transitions" || die "step is not in contracts/transitions: $step"
+    case "$verdict" in decided|rejected) ;; *) die "verdict must be decided|rejected: $verdict" ;; esac
+    [[ $by =~ ^(user|model|layer:[a-z0-9][a-z0-9-]*)$ ]] || die "BY must be user, layer:<prefix> or model: $by"
+    text=$(sentence TEXT "$text"); why=$(sentence WHY "$why")
+    [[ ! $why =~ Supersedes\ D[0-9]+$ ]] || die "WHY must not end like a superseding entry; use --supersedes"
+    now=$(date -u +%FT%TZ)
+    tokens=$(transcript_tokens "$folder" "$now")
+    run=$(session_id)
+    guard_claim "$folder" "$run"
+    # One call at a time reads the last id and appends, or two would share an id.
+    # shortcut: a call killed in here leaves the lock; expire it if that ever happens.
+    lock="$folder/decide.lock"; tries=0
+    until (set -C; : > "$lock") 2>/dev/null; do
+      tries=$((tries + 1)); [ "$tries" -lt 50 ] || die "another decide is writing (if none is, remove $lock)"
+      sleep 0.1
+    done
+    trap 'rm -f "$lock"' EXIT
+    decisions="$folder/decisions.md"; entries=$(grep -E '^- D[0-9]+ ' "$decisions" 2>/dev/null || true)
+    if [ -n "$sup" ]; then
+      [[ $sup =~ ^D[0-9]+$ ]] || die "--supersedes needs an entry id like D3: $sup"
+      grep -q "^- $sup " <<< "$entries" || die "no entry $sup in decisions.md"
+      ! grep -q " Supersedes $sup\.$" <<< "$entries" || die "$sup is already superseded"
+    fi
+    n=$(printf '%s\n' "$entries" | sed -n 's/^- D\([0-9]*\) .*/\1/p' | sort -n | tail -n 1)
+    id=D$(( ${n:-0} + 1 ))
+    entry="- $id $now $step $by $verdict: $text. Why: $why.${sup:+ Supersedes $sup.}"
+    line="ship done $now decisions.md${tokens:+ tokens=$tokens} $id $step $by $verdict: $text"
+    # In a subshell: take_claim sets and clears its own EXIT trap.
+    [ -z "$run" ] || (take_claim "$folder" "$run") || exit 2
+    if [ ! -s "$decisions" ]; then printf '# Decisions\n' > "$decisions"
+    elif [ -n "$(tail -c 1 "$decisions")" ]; then printf '\n' >> "$decisions"; fi
+    printf '%s\n' "$entry" >> "$decisions"
+    printf '%s\n' "$line" >> "$folder/status.md"
+    printf '%s\n' "$entry"
     ;;
   call)
     usage="usage: factory-task call [--model M] FOLDER STEP KIND NAME FILE [REASON...]"
@@ -518,5 +578,5 @@ case "$cmd" in
     [ -f "$dst/status.md" ] && [ "$(last_line "$dst")" = "$want" ] || die "moved, but $dst/status.md does not end with: $want"
     (cd "$dst" && pwd)
     ;;
-  *) die "usage: factory-task [-C DIR] path SLUG [BASE] | log [--cost USD] [--tokens N] FOLDER STEP STATE FILE [REASON...] | call [--model M] FOLDER STEP KIND NAME FILE [REASON...] | calls --check FOLDER | claim FOLDER [RUN-ID] | release FOLDER [RUN-ID] | last FOLDER | recap FOLDER [BASE] | rounds FOLDER | dark FOLDER | durations FOLDER | cost FOLDER | move SLUG FROM TO [BASE]" ;;
+  *) die "usage: factory-task [-C DIR] path SLUG [BASE] | log [--cost USD] [--tokens N] FOLDER STEP STATE FILE [REASON...] | call [--model M] FOLDER STEP KIND NAME FILE [REASON...] | calls --check FOLDER | decide [--supersedes D<n>] FOLDER STEP decided|rejected BY TEXT WHY | claim FOLDER [RUN-ID] | release FOLDER [RUN-ID] | last FOLDER | recap FOLDER [BASE] | rounds FOLDER | dark FOLDER | durations FOLDER | cost FOLDER | move SLUG FROM TO [BASE]" ;;
 esac

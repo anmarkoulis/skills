@@ -15,7 +15,7 @@ base directory.
 
 ## 1. Regression map, always first
 
-At the top of `verify.md`, record the tree under test (HEAD sha) and the base sha from `decisions.md`; every diff
+At the top of `verify.md`, record the tree under test (HEAD sha) and the base sha from `run.md`; every diff
 and A/B uses those exact shas. Read the diff against the base and list every touched function or flow and its
 callers (grep, or a code-graph tool if the repo has one). For every route, URL, request or response field,
 permission or file format the diff changes, also list its **outside consumers** (other repos, clients, infra

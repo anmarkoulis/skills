@@ -5,7 +5,7 @@ description: Use as the understand step of anmarkoulis:ship, after intake and ti
 
 # understand
 
-Routes by ticket type and writes nothing of its own beyond `decisions.md` lines: `debugging` writes
+Routes by ticket type and writes nothing of its own beyond `ft decide` entries and `run.md` ids: `debugging` writes
 `combined.md`, `spec` writes `spec.md` and `spec-questions.md`. No code edits. Contracts:
 [status](../../../contracts/status.md). `ft` means `bash <plugin root>/contracts/factory-task`;
 the plugin root is three directories above this skill's base directory.
@@ -32,7 +32,7 @@ Take the type from `ticket.md`. Absent or unclear: ask the user (bug, feature or
 4. **Fix task** (the **fix-task creation** point). `anmarkoulis:tracker` `create task parent <bug id>`, with title
    `Fix: <root cause, short>` and a body holding the root cause, fix shape and size from `combined.md` (for a
    security-sensitive bug, no exploit detail). The tracker asks before creating. Record the new id in
-   `decisions.md`; declined: note it there and go on.
+   `run.md`; declined: `ft decide <folder> understand rejected user <the task> <why>` and go on.
 5. **Branch rename** (the **branch-rename hook**): when a fix task was created, run the hook a layer sets, else
    ask whether to rename the branch to the new id.
 6. **Missing behaviour.** If `combined.md` shows the cause is behaviour never built rather than a defect, ask

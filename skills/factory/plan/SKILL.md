@@ -51,8 +51,9 @@ install them side by side and run the smallest command that uses both.
 
 ## 3. Post it
 
-Ask before posting. Then `anmarkoulis:tracker` `post plan comment` with `plan.md` (it updates an existing plan
-comment in place). No ticket id, or the **plan destination** is `none`: skip and say so.
+Ask before posting; one ask can cover both posts. Then `anmarkoulis:tracker` `post plan comment` with `plan.md` (it
+updates an existing plan comment in place). No ticket id, or the **plan destination** is `none`: skip and say so.
+Then `post decisions decisions.md` when it has entries, offered even when the plan destination is `none`.
 
 ## Done
 

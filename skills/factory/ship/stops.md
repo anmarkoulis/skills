@@ -7,7 +7,7 @@ verify"); `ship` applies it at once, logs the `stops:` line, and `tier.md` recor
 
 | Stop | After | File shown | T0 | T1 | T2 | "change" means |
 |---|---|---|---|---|---|---|
-| intake | intake | `decisions.md` | – | – | on | edit files, `ft log <folder> intake changed decisions.md <what>`, re-run intake |
+| intake | intake | `decisions.md`, `run.md` | – | – | on | edit the files, a decision with `ft decide --supersedes`, `ft log <folder> intake changed decisions.md <what>`, re-run intake |
 | understand | understand | `combined.md` or `spec.md` | – | – | on | `ft log <folder> understand changed <combined.md\|spec.md> <what>`, re-run understand |
 | plan | plan | `plan.md` (with the execution method) | – | on | on (locked) | revise, `ft log <folder> plan changed plan.md <what>`, stop again |
 | review | review | the review output | – | – | on (locked) | loop to build, then review and verify again |
@@ -24,4 +24,4 @@ Before asking, show one row per proposed change; the user keeps or drops each ro
 |---|---|---|---|---|---|
 
 Lead with the smallest change that closes the finding. Hardening is listed and priced, never included by
-default. Dropped rows go into `decisions.md` with the reason.
+default. Each dropped row: `ft decide <folder> <step> rejected user <row> <reason>`.

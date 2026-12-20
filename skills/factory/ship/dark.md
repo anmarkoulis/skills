@@ -41,7 +41,7 @@ In the `claude -p` session, resume as `ship` says, then follow [fast-path.md](fa
   [nobody to answer](../../../contracts/stops.md#nobody-to-answer) says: the work already exists, a finding you cannot
   place, an external failure, a push or PR that is denied. The loop cap logs its `ship stopped` line and ends.
 - **Review findings.** One the ticket requires, or a defect in the new code, is kept and loops to build. Optional
-  hardening is dropped. Write each with its reason in `decisions.md`.
+  hardening is dropped. Record each with `ft decide <folder> review rejected model <finding> <reason>`.
 - **Finalize** follows its [unattended](../finalize/SKILL.md#unattended) section.
 - **Re-tier.** Work that turns out to be more than T0 goes to `question.md` too.
 - **Retro** writes its line and offers nothing.

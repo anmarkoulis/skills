@@ -12,6 +12,7 @@ optional `k` or `m`) sit between the file and the reason, each only when given a
 
 ```
 bash <this folder>/factory-task log [--cost <usd>] [--tokens <n>] <folder> <step> <state> <file> [<reason>]
+bash <this folder>/factory-task decide [--supersedes D<n>] <folder> <step> decided|rejected <by> <text> <why>
 bash <this folder>/factory-task last <folder>
 bash <this folder>/factory-task recap <folder> [<base>]
 bash <this folder>/factory-task rounds <folder>
@@ -93,20 +94,44 @@ unattended, up to an open PR ([ADR 23](../docs/decisions/0023-dark-runs.md)).
 - `ship done <time> status.md dark: off user: <their words>` ends the dark run and clears no step. A `tier` line, T0
   included, ends it too.
 
+## Decisions
+
+Every decision is an append-only entry in `decisions.md`, written by `factory-task decide` and logged in the same
+call ([ADR 25](../docs/decisions/0025-decisions-as-state.md)):
+
+```
+- D7 2026-12-19T20:30:00Z review user rejected: retry on 404. Why: the caller handles it.
+ship done 2026-12-19T20:30:00Z decisions.md D7 review user rejected: retry on 404
+```
+
+- `<step>` is the step that decided, `<by>` is `user` (only for an answer given in this run), `layer:<prefix>`
+  (that layer's override settled it) or `model` (you picked it without asking). The id is one above the highest entry; the script writes the time and the full stops.
+- The status line is a `ship` line, so resume, the order check and `last` look past it. Tokens and time since the
+  previous line count under `ship`, not under the deciding step.
+- A changed decision is a new entry with `--supersedes D<n>`; the old line stays. A step never edits `decisions.md`
+  by hand, and old hand-written content stays as it is.
+- `decide` exits 2 and writes nothing for an unknown step, a verdict other than `decided` or `rejected`, an empty or
+  multi-line text or reason, control characters in either, a reason ending in `Supersedes D<n>` (use the flag), an
+  unknown or already superseded entry, or another run's live claim.
+- A worker never calls it: it reports, and the step that called it records. The list is posted to the ticket with
+  `tracker`'s `post decisions`.
+- Run facts (path, branch, base sha, PR url, created ticket ids, confidence) are not decisions; they are in `run.md`
+  ([task-folder.md](task-folder.md)).
+
 ## Claims
 
 One live run per task folder ([ADR 21](../docs/decisions/0021-claim-a-task-folder.md)). The file `claim` in the
 folder names the holder: `<run-id> <host> <UTC start time>`. The run id is the Claude Code session id
 (`CLAUDE_CODE_SESSION_ID`) unless one is passed.
 
-- **Live** means renewed in the last 120 minutes. Each `log` and `call` by the holder renews it, and so does
-  `claim` with the same id.
-- While another run's claim is live, `claim`, `log`, `call` and `move` exit 2, write nothing and name the holder.
-- A stale claim is taken over by `claim` or `log`, which logs
+- **Live** means renewed in the last 120 minutes. Each `log`, `decide` and `call` by the holder renews it,
+  and so does `claim` with the same id.
+- While another run's claim is live, `claim`, `log`, `decide`, `call` and `move` exit 2, write nothing and name the holder.
+- A stale claim is taken over by `claim`, `log` or `decide`, which logs
   `ship done <time> status.md claim taken over from <run-id> (<host>, since <time>)`.
-- `log` takes a free claim, and releases its own after a `stopped` line or `retro done`, so any session can pick up
-  the answer. `release` does it by hand; it refuses another run's claim, even a stale one.
-- Without a session id (another harness), `log`, `call` and `move` check nothing. Such a run calls `claim` with its
+- `log` and `decide` take a free claim. `log` releases its own after a `stopped` line or `retro done`, so any
+  session can pick up the answer. `release` does it by hand; it refuses another run's claim, even a stale one.
+- Without a session id (another harness), `log`, `decide`, `call` and `move` check nothing. Such a run calls `claim` with its
   own id at start and resume and again before 120 minutes pass, and `release` at a stop and at the end.
 - Never delete another run's claim to get past a refusal. A person who knows that run is dead may.
 

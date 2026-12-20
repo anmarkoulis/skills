@@ -11,7 +11,7 @@ base directory.
 
 **Layers:** resolve them first ([resolving layers](../../../contracts/layers.md#resolving-layers)).
 
-**Inputs:** `plan.md`, the working tree path and branch from `decisions.md`, `tier.md`, and on a loop the
+**Inputs:** `plan.md`, the working tree path and branch from `run.md`, `tier.md`, and on a loop the
 loop line's reason. Read the whole plan before asking anything.
 
 ## 1. Ask the execution method, every time

@@ -15,5 +15,10 @@ cat > "$d/context.md" <<'S'
 Bug in `cart/discount.py`: the cap compares the order total, not the discount. One module, no prior work.
 S
 cat > "$d/decisions.md" <<'S'
-Decided: fix the cap check and add a regression test. Rejected: changing the discount rules. Confidence 95%.
+# Decisions
+- D1 2026-11-29T10:00:00Z intake user decided: fix the cap check and add a regression test. Why: it is what the ticket asks.
+- D2 2026-11-29T10:00:05Z intake user rejected: changing the discount rules. Why: out of scope.
+S
+cat > "$d/run.md" <<'S'
+Inline, branch fix/1-save10-cap, base main. Confidence 95%: nothing missing.
 S
