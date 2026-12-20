@@ -1,3 +1,9 @@
+## [0.28.0](https://github.com/anmarkoulis/skills/compare/v0.27.0...v0.28.0) (2026-12-20)
+
+### Features
+
+* enforce the loop cap in factory-task ([#128](https://github.com/anmarkoulis/skills/issues/128)) ([29eeb38](https://github.com/anmarkoulis/skills/commit/29eeb38331e4a9705ad16737f00a14591d242fa5))
+
 ## [0.27.0](https://github.com/anmarkoulis/skills/compare/v0.26.1...v0.27.0) (2026-12-20)
 
 ### Features
