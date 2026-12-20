@@ -18,6 +18,7 @@
 #       dark run is over its token cap, or its tokens are not counted (#104). A `build done` once rounds
 #       reach the loop cap (the last `loop cap raised to N user: ...`, else the logged `loop cap: N`, else
 #       T0 2, T1 3, T2 3) is refused (#126), and so is a raise without user: words or not above the cap.
+#       A `done` whose FILE (in FOLDER, or absolute) does not exist is refused; an empty one passes (#121).
 #   factory-task decide [--supersedes D<n>] FOLDER STEP decided|rejected BY TEXT WHY
 #       Append one numbered entry to decisions.md (created with a "# Decisions" heading; old content is
 #       never changed) and log it as a `ship done` line in status.md, in one call. BY is user,
@@ -344,7 +345,11 @@ case "$cmd" in
     check_step_file_reason "$step" "$file" "$reason"
     case "$state" in
       stopped|changed) ;;
-      done) [[ $reason =~ [^[:space:]] ]] || die "done needs a reason: what happened, in one line" ;;
+      done)
+        [[ $reason =~ [^[:space:]] ]] || die "done needs a reason: what happened, in one line"
+        path=$folder/$file; [[ $file != /* ]] || path=$file
+        [ -f "$path" ] || die "done needs its file, and there is none at $path"
+        ;;
       loop) [[ $reason == "→build "* ]] || die "loop needs a reason starting with '→build '" ;;
       skipped) [[ $reason =~ [^[:space:]] ]] || die "skipped needs a reason" ;;
       *) die "state must be done|stopped|changed|loop|skipped: $state" ;;
