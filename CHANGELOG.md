@@ -1,3 +1,9 @@
+## [0.27.0](https://github.com/anmarkoulis/skills/compare/v0.26.1...v0.27.0) (2026-12-20)
+
+### Features
+
+* track factory decisions as append-only state ([#127](https://github.com/anmarkoulis/skills/issues/127)) ([d817e0f](https://github.com/anmarkoulis/skills/commit/d817e0fe9835b665337fc52a98f56e26943904fc))
+
 ## [0.26.1](https://github.com/anmarkoulis/skills/compare/v0.26.0...v0.26.1) (2026-12-19)
 
 ### Bug Fixes
