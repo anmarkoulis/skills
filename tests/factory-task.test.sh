@@ -19,6 +19,12 @@ planned() {
   printf '%s\n' "intake done $t decisions.md ok" "tier done $t tier.md T0: small" \
     "understand skipped $t ticket.md T0 fast path" "plan done $t plan.md approved"
 }
+# The files the steps name, all empty: a `done` line needs its file (#121).
+files() {
+  mkdir -p "$1/impl" "$1/simplify" "$1/verify"
+  (cd "$1" && touch decisions.md tier.md spec.md plan.md impl/status.md simplify/inventory-diff.md review.md \
+    verify.md verify/manual.md pr-body.md retro.md)
+}
 
 d=$(bash "$ft" -C "$tmp" path fix-login)
 [ "$d" = "$(cd "$tmp" && pwd -P)/.factory/fix-login" ] || [ "$d" = "$tmp/.factory/fix-login" ] || fail "path: $d"
@@ -41,7 +47,7 @@ mkdir "$tmp/src"; ok bash "$ft" -C "$tmp" path t src
 
 [ -z "$(bash "$ft" last "$d")" ] || fail "last on empty"
 ok bash "$ft" log "$d" intake stopped decisions.md awaiting answer
-planned >> "$d/status.md"
+planned >> "$d/status.md"; files "$d"
 ok bash "$ft" log "$d" build done impl/status.md round 1
 ok bash "$ft" log "$d" review loop /abs/review.md "→build missing null check"
 ok bash "$ft" log "$d" build done impl/status.md round 2 ← review: missing null check
@@ -62,7 +68,7 @@ printf '\n  \n' >> "$d/status.md"
 [ "$(bash "$ft" last "$d" | nt)" = "build done T impl/status.md round 2 ← review: missing null check" ] || fail "last: $(bash "$ft" last "$d")"
 [ "$(grep -c '[^[:space:]]' "$d/status.md")" -eq 8 ] || fail "rejected lines were written"
 grep -Eq '^intake stopped [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z decisions\.md' "$d/status.md" || fail "log line time format: $(cat "$d/status.md")"
-c=$(bash "$ft" -C "$tmp" path costflags); planned > "$c/status.md"
+c=$(bash "$ft" -C "$tmp" path costflags); planned > "$c/status.md"; files "$c"
 ok bash "$ft" log --cost 0.42 --tokens 81k "$c" build done impl/status.md round 1
 [ "$(bash "$ft" last "$c" | nt)" = "build done T impl/status.md cost=\$0.42 tokens=81k round 1" ] || fail "cost/tokens line: $(bash "$ft" last "$c")"
 before=$(cat "$c/status.md")
@@ -76,7 +82,7 @@ no bash "$ft" log --tokens "" "$c" ship done status.md bad
 no bash "$ft" log "$c" ship done impl/status.md "tokens=9 posing as a field"
 no bash "$ft" log "$c" ship done impl/status.md "cost=\$1 posing as a field"
 [ "$(cat "$c/status.md")" = "$before" ] || fail "invalid flag wrote a line"
-mx=$(bash "$ft" -C "$tmp" path mixed)
+mx=$(bash "$ft" -C "$tmp" path mixed); files "$mx"
 { planned; echo 'plan done 2026-12-01 plan.md approved'; } > "$mx/status.md"
 ok bash "$ft" log "$mx" build done impl/status.md round 1
 printf 'build done 2026-12-02 impl/status.md round 2 ← review: x\n' >> "$mx/status.md"
@@ -116,7 +122,7 @@ no bash "$ft" durations "$tmp/nowhere"
 no bash "$ft" cost "$tmp/nowhere"
 r=$(bash "$ft" -C "$tmp" path rounds)
 [ "$(bash "$ft" rounds "$r")" = 0 ] || fail "rounds on empty"
-planned > "$r/status.md"
+planned > "$r/status.md"; files "$r"
 ok bash "$ft" log "$r" build done impl/status.md approved
 ok bash "$ft" log "$r" review loop review.md "→build x"
 ok bash "$ft" log "$r" build done impl/status.md round 2 ← review: x
@@ -247,7 +253,7 @@ cfg="$tmp/cfg"; mkdir -p "$cfg/projects/-x/sid/subagents"
   echo 'garbage{'
   u 2020-01-01T00:00:02.000Z m2 10 20 30 40; } > "$cfg/projects/-x/sid.jsonl"
 u 2020-01-01T00:00:03.000Z s1 100 200 300 400 > "$cfg/projects/-x/sid/subagents/agent-a.jsonl"
-tk=$(bash "$ft" -C "$tmp" path tokens)
+tk=$(bash "$ft" -C "$tmp" path tokens); files "$tk"
 seed() { rm -f "$tk/claim"; echo "intake done 2020-01-01T00:00:00Z decisions.md seeded" > "$tk/status.md"; }
 if command -v jq >/dev/null; then
   seed; CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid bash "$ft" log "$tk" tier done tier.md T1 >/dev/null
@@ -275,7 +281,7 @@ ln -sf "$BASH" "$nojq/bash"
 seed; PATH=$nojq CLAUDE_CONFIG_DIR=$cfg CLAUDE_CODE_SESSION_ID=sid miss bash "$ft" log "$tk" tier done tier.md T1: miss
 
 # Order and stops (#100). Each `want` line is legal; each `deny` is refused, names the cause and writes nothing.
-fresh() { o=$(bash "$ft" -C "$tmp" path "$1"); : > "$o/status.md"; }
+fresh() { o=$(bash "$ft" -C "$tmp" path "$1"); : > "$o/status.md"; files "$o"; }
 # shellcheck disable=SC2086 # opts: flags for log, split on purpose
 want() { local out; out=$(bash "$ft" log ${opts:-} "$o" "$@" 2>&1) || fail "refused in ${o##*/}: $* ($out)"; }
 # shellcheck disable=SC2086
@@ -291,6 +297,21 @@ begin() { # NAME TIER: intake and tier done, at T2 with the intake stop answered
   want tier done tier.md "$2: because"
   want intake done decisions.md "user: continue"
 }
+
+# A `done` line needs its file (#121), in the task folder or absolute; empty passes, a directory does not.
+begin evidence T0
+want understand skipped gone.md T0 fast path
+want plan stopped gone.md x
+want plan changed gone.md x
+want plan done plan.md "an empty file passes"
+rm "$o/impl/status.md"; mkdir -p "$tmp/cwd/impl"; : > "$tmp/cwd/impl/status.md"
+(cd "$tmp/cwd" && deny "done needs its file, and there is none at $o/impl/status.md" build done impl/status.md x)
+deny "there is none at $tmp/abs.md" build done "$tmp/abs.md" x
+rc=0; bash "$ft" log "$o" build done impl/status.md x 2>/dev/null || rc=$?; [ "$rc" = 2 ] || fail "missing file: exit $rc"
+: > "$tmp/abs.md"; want build done "$tmp/abs.md" x
+deny "there is none at $o/impl" review done impl x
+deny "there is none at $o/gone.md" ship done gone.md x
+want review loop gone.md "→build x"
 
 # T0: no stops, no simplify
 fresh t0
@@ -576,7 +597,7 @@ refused() { # CMD...: exit 2, names the holder, writes nothing
   case "$out" in *"claimed by another run: one "*) ;; *) fail "refusal does not name the holder: $out" ;; esac
   [ "$(cat "$cl/status.md" "$cl/calls.log" "$cl/claim")" = "$was" ] || fail "a refused command wrote something: $*"
 }
-cl=$(bash "$ft" -C "$tmp" path claims)
+cl=$(bash "$ft" -C "$tmp" path claims); files "$cl"
 no bash "$ft" claim "$cl"
 no bash "$ft" claim "$cl" "two words"
 no bash "$ft" claim "$tmp/nowhere" one
@@ -770,7 +791,7 @@ refused_old() { no dec --supersedes D1 "$dh" review decided user a b; }
 refused_old; refused_old; refused_old
 ok dec --supersedes D2 "$dh" review decided user a b
 # A stop's answer is accepted after a decision in between (resume does not change).
-ds=$(bash "$ft" -C "$tmp" path decide-stop); t=2026-12-01T10:00:00Z
+ds=$(bash "$ft" -C "$tmp" path decide-stop); files "$ds"; t=2026-12-01T10:00:00Z
 printf '%s\n' "intake done $t decisions.md ok" "tier done $t tier.md T2: big" "understand done $t spec.md ok" > "$ds/status.md"
 ok bash "$ft" log "$ds" plan stopped plan.md awaiting answer
 ok dec "$ds" plan decided user "keep three tasks" "asked"

@@ -6,7 +6,8 @@
 
 Write lines only through the script. It writes the UTC time (`date -u +%FT%TZ`), so the time is never typed by the
 caller, and checks the step name, the state, a file without whitespace, a one-line reason, the reason a `done` or
-`skipped` needs, the `→build` a `loop` starts with, a reason that does not start with `cost=` or `tokens=`, and the
+`skipped` needs, the file a `done` needs, the `→build` a `loop` starts with, a reason that does not start with
+`cost=` or `tokens=`, and the
 [order and stops](#order-and-stops); the rest of the rules below are conventions. `--cost` (digits, up to 4 decimals) and `--tokens` (digits with an
 optional `k` or `m`) sit between the file and the reason, each only when given and never empty:
 
@@ -47,6 +48,9 @@ bash <this folder>/factory-task release <folder> [<run-id>]
   `build done <time> impl/status.md round <N> ← <review|verify>: <reason>`, where N is the number of earlier
   `build done` lines plus 1. A change the user asks for after build and before review is a loop too:
   `review loop <time> <file> →build user: <change>`; it counts toward the cap like any other round.
+- `done` needs its `<file>` to exist, `ship` lines included: write the file, then log. An empty file passes (an empty
+  `inventory-diff.md` means no test case changed), a directory does not. This proves that the file is there, not
+  that its content is true.
 - Facts that are not step events use step `ship`: `ship done <time> status.md layers: me (user) < acme, shop (repo) (from ~/.claude/CLAUDE.md; AGENTS.md)`,
   `ship done <time> status.md fallback: <what> → <what>`, `ship done <time> status.md loosened: <rule> because <reason>`.
 
