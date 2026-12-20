@@ -149,4 +149,11 @@ grep -q 'layer:<prefix>' skills/factory/intake/SKILL.md || fail "intake cannot r
 grep -q '^## .post decisions' skills/factory/tracker/SKILL.md || fail "tracker has no post decisions"
 grep -q '^| decisions destination |' skills/factory/tracker/SKILL.md || fail "tracker has no decisions destination point"
 for f in plan finalize; do grep -q 'post decisions' "skills/factory/$f/SKILL.md" || fail "$f does not post decisions"; done
+# Loop cap (#126): the script's tier defaults are ship's max build rounds, and ship logs the cap after the tier line.
+row=$(grep '^| max build rounds |' skills/factory/ship/SKILL.md) || fail "ship has no max build rounds point"
+case $row in *"T0 2, T1 3, T2 3"*) ;; *) fail "max build rounds row changed; update limit() in contracts/factory-task" ;; esac
+grep -q 'tier == "T0" ? 2 : 3' contracts/factory-task || fail "factory-task defaults differ from ship's max build rounds"
+for f in SKILL fast-path; do
+  grep -q 'loop cap: <N>' "skills/factory/ship/$f.md" || fail "ship/$f.md does not log the loop cap after the tier line"
+done
 echo "layers: ok"

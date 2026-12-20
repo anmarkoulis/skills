@@ -333,7 +333,7 @@ want review loop review.md "→build x"
 deny "review needs build" review done review.md x
 deny "loop needs a finished build" review loop review.md "→build again"
 want ship stopped status.md loop cap 3 reached
-want ship done status.md loop cap raised to 4
+want ship done status.md loop cap raised to 4 user: one more
 want build done impl/status.md round 2 ← review: x
 deny "verify needs review" verify done verify.md x
 want review done review.md x
@@ -438,6 +438,73 @@ want ship done status.md stops: none
 want tier done tier.md T2: riskier
 deny "plan is a locked stop" ship done status.md stops: none
 
+# Loop cap (#126): a build round past the cap is refused at the call line and at `build done`.
+# A refused call leaves calls.log and status.md as they were.
+deny_call() {
+  local why=$1 out was seen; shift; was=$(cat "$o/status.md"); seen=$(cat "$o/calls.log" 2>/dev/null || true)
+  out=$(bash "$ft" call "$o" "$@" 2>&1) && fail "accepted call in ${o##*/}: $*"
+  case "$out" in "factory-task: "*"$why"*) ;; *) fail "wrong message for call '$*': $out" ;; esac
+  [ "$(cat "$o/status.md")" = "$was" ] || fail "refused call wrote status.md: $*"
+  [ "$(cat "$o/calls.log" 2>/dev/null || true)" = "$seen" ] || fail "refused call wrote calls.log: $*"
+}
+want_call() { bash "$ft" call "$o" "$@" >/dev/null 2>&1 || fail "refused call in ${o##*/}: $*"; }
+loop() { want build done impl/status.md x; want review loop review.md "→build x"; }
+# T0 default 2, a raise needs the user's words and a higher number, plan done resets the rounds and the raise
+fresh cap0; planned > "$o/status.md"
+want_call build skill anmarkoulis:build -
+loop
+want_call build skill anmarkoulis:build -
+want_call build skill sk-build - second call while the round runs
+loop
+deny_call "the loop cap is reached (2 of 2 build rounds): log \"ship stopped status.md loop cap 2 reached\", ask, then \"ship done status.md loop cap raised to 3 user: <their words>\", or go back to plan" build skill anmarkoulis:build -
+want_call build skill anmarkoulis:build - "skipped: not needed"
+deny "the loop cap is reached (2 of 2 build rounds)" build done impl/status.md x
+deny "user: needs the words" ship done status.md loop cap raised to 3
+deny "above the cap 2" ship done status.md loop cap raised to 2 user: ok
+deny "above the cap 2" ship done status.md loop cap raised to x user: ok
+want ship stopped status.md loop cap 2 reached
+want ship done status.md loop cap raised to 3 user: one more
+want_call build skill anmarkoulis:build -
+want build done impl/status.md round 3
+want_call build skill anmarkoulis:build - finished with no loop
+want review loop review.md "→build x"
+deny_call "(3 of 3 build rounds)" build skill anmarkoulis:build -
+deny "above the cap 3" ship done status.md loop cap raised to 3 user: ok
+want plan done plan.md replanned
+want_call build skill anmarkoulis:build -
+loop; loop
+deny_call "(2 of 2 build rounds)" build skill anmarkoulis:build -
+# T1 default 3
+fresh cap1; planned | sed 's/T0: small/T1: small/' > "$o/status.md"
+loop; loop; want_call build skill anmarkoulis:build -
+loop
+deny_call "(3 of 3 build rounds)" build skill anmarkoulis:build -
+deny "(3 of 3 build rounds)" build done impl/status.md x
+# the logged cap: refused before a tier line, without a number, after a build; a tier line resets it
+fresh cap2; deny "after the tier line" ship done status.md loop cap: 3
+planned >> "$o/status.md"
+deny "whole number" ship done status.md loop cap: 0
+deny "whole number" ship done status.md loop cap: x
+deny "whole number" ship done status.md loop cap:
+want ship done status.md loop cap: 1
+want_call build skill anmarkoulis:build -
+loop
+deny "before the first build" ship done status.md loop cap: 5
+deny_call "(1 of 1 build rounds)" build skill anmarkoulis:build -
+want tier done tier.md "T0: again"
+want_call build skill anmarkoulis:build -
+fresh cap3; planned >> "$o/status.md"
+want ship done status.md loop cap: 4
+loop; loop; loop; want_call build skill anmarkoulis:build -
+loop
+deny_call "(4 of 4 build rounds)" build skill anmarkoulis:build -
+# a raise already in the folder counts without the user's words
+fresh cap4; planned > "$o/status.md"
+printf '%s\n' "build done 2026-12-02 impl/status.md a" "review loop 2026-12-02 review.md →build x" \
+  "build done 2026-12-02 impl/status.md b" "review loop 2026-12-02 review.md →build y" \
+  "ship done 2026-12-02 status.md loop cap raised to 3" >> "$o/status.md"
+want_call build skill anmarkoulis:build -
+want build done impl/status.md c
 # An older run's lines are folded, never refused; a tier that can't be read counts as T2.
 fresh old
 printf '%s\n' "intake done 2026-11-22 decisions.md" "tier done 2026-11-22 tier.md" "finalize done 2026-11-22 pr-body.md x" > "$o/status.md"

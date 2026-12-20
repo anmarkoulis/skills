@@ -141,17 +141,27 @@ A loop never starts build unchecked ([ADR 10](../docs/decisions/0010-loop-cap.md
 
 - **Rounds** are the `build done` lines since the last `plan done`: `factory-task rounds <folder>`. A new plan
   starts a fresh count.
-- **The cap** is the N of the last `ship done <time> status.md loop cap raised to <N>` since the last
-  `plan done`, else `ship`'s **max build rounds**.
+- **The cap** is the N of the last `ship done <time> status.md loop cap raised to <N> user: <their words>` since
+  the last `plan done`, else the N of the last `ship done <time> status.md loop cap: <N>` since the last tier line,
+  else the tier default (T0 2, T1 3, T2 3; a tier that cannot be read counts as T2). `ship` logs the
+  `loop cap: <N>` line after each tier line, with its **max build rounds** for the tier
+  ([ADR 26](../docs/decisions/0026-enforced-loop-cap.md)).
 - **At the cap.** When a `<review|verify|finalize> loop` is the last line and rounds ≥ cap, `ship` does not run
   build. It logs `ship stopped <time> status.md loop cap <N> reached`.
+- **Enforced.** `factory-task call <folder> build …` is refused when a round is about to start (the last build was
+  looped) and rounds ≥ cap, and so is `log <folder> build done …` at rounds ≥ cap. A call whose reason starts with
+  `skipped: ` is not refused. The refusal exits 2, writes nothing and names the lines to log next.
+- **Raises.** A new `loop cap raised to <N>` line needs `user: <their words>` and an N above the current cap. A
+  `loop cap: <N>` line needs a whole number of 1 or more, comes after a tier line and before the first build line
+  after it, so a run at the cap cannot lift it with that line alone. A new tier line resets the cap, and the script
+  cannot tell whether that re-tier was needed. A raise already in a folder counts, with or without words.
 - **Repeated finding.** Before acting on a loop, `ship` compares its file's findings (`file:line` and reason)
   with the previous loop's file. When a finding that a round claimed to fix is back, it logs
   `ship stopped <time> status.md repeat finding <file:line>`, whatever the count.
 - **The stop** shows one line per round: what that round's `build done` reason fixed, and what the next loop
   sent back, with repeats marked. Then it asks one question:
-  - **one more round**: log `ship done <time> status.md loop cap raised to <N+1>`, N being the current cap,
-    then build. A raise logged after a loop line settles both checks for that loop;
+  - **one more round**: log `ship done <time> status.md loop cap raised to <N+1> user: <their words>`, N being
+    the current cap, then build. A raise logged after a loop line settles both checks for that loop;
   - **back to plan**: the plan is wrong; re-run `plan` (its `plan done` resets the count);
   - **back to understand**: the problem is misunderstood; re-run `understand`, then `plan`;
   - **stop here**: log `ship stopped <time> status.md loop cap <N>: stopped by user`, then run `retro`.

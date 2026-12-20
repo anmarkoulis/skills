@@ -15,7 +15,9 @@
 #       A step out of order, or a `done` at an active stop nobody answered, is refused: the
 #       table is contracts/transitions, the rules are in contracts/status.md (#100). So is a
 #       `stops:` line that drops a locked stop without the user's words (#106), and a step line once a
-#       dark run is over its token cap, or its tokens are not counted (#104).
+#       dark run is over its token cap, or its tokens are not counted (#104). A `build done` once rounds
+#       reach the loop cap (the last `loop cap raised to N user: ...`, else the logged `loop cap: N`, else
+#       T0 2, T1 3, T2 3) is refused (#126), and so is a raise without user: words or not above the cap.
 #   factory-task decide [--supersedes D<n>] FOLDER STEP decided|rejected BY TEXT WHY
 #       Append one numbered entry to decisions.md (created with a "# Decisions" heading; old content is
 #       never changed) and log it as a `ship done` line in status.md, in one call. BY is user,
@@ -29,7 +31,8 @@
 #   factory-task call [--model M] FOLDER STEP KIND NAME FILE [REASON...]
 #       Append one calls.log line: <step> <kind> <YYYY-MM-DDTHH:MM:SSZ> <name> <file>
 #       [model=<m>] [<reason>]. KIND is variant|skill|method|agent; an agent needs --model.
-#       FILE is - when there is none; a skipped call's reason starts with "skipped: " (#108).
+#       FILE is - when there is none; a skipped call's reason starts with "skipped: " (#108). A build call,
+#       unless skipped, is refused at the loop cap like `build done` (below; #126).
 #   factory-task calls --check FOLDER
 #       Print one "not logged: ..." line per gap between status.md and calls.log and exit 1,
 #       or "calls: all logged" and exit 0.
@@ -187,8 +190,25 @@ fold_status() {
       if (r ~ /^T0 fast path( |$)/) return tier == "T0"
       return match(r, /^[0-9a-f]+/) && RLENGTH >= 7 && RLENGTH <= 40 && substr(r, RLENGTH + 1) ~ /^( |$)/
     }
+    function limit() { return raise ? raise : logcap ? logcap : (tier == "T0" ? 2 : 3) } # raise, logged cap, tier default
+    function check_cap() {
+      if (rounds >= limit()) refuse("the loop cap is reached (" rounds " of " limit() " build rounds): log \"ship stopped status.md loop cap " limit() " reached\", ask, then \"ship done status.md loop cap raised to " limit() + 1 " user: <their words>\", or go back to plan")
+    }
     function listed(r) { sub(/ user:.*/, "", r); return r } # the steps of a stops: line, without the words of the user
     function check(s, st, r,   i, m, w, l) {
+      if (s == "build" && st == "call") { if (!built) check_cap(); return } # a round is about to start
+      if (s == "ship" && st == "done" && r ~ /^loop cap:/) {
+        if (!ok["tier"]) refuse("log the loop cap: line after the tier line, which resets it")
+        if (r !~ /^loop cap: [1-9][0-9]*( |$)/) refuse("loop cap: needs a whole number of 1 or more")
+        if (tbuilt) refuse("loop cap: is logged before the first build after the tier line; only the user can raise the cap now")
+        return
+      }
+      if (s == "ship" && st == "done" && r ~ /^loop cap raised to/) {
+        if (r !~ / user: *[^ ]/) refuse("user: needs the words of the user")
+        split(r, w, " ")
+        if (w[5] !~ /^[1-9][0-9]*$/ || w[5] + 0 <= limit()) refuse("a raise must be a whole number above the cap " limit())
+        return
+      }
       if (s == "ship" && st == "done" && r ~ /^stops:/) {
         if (!ok["tier"]) refuse("log the stops: line after the tier line, which resets it")
         l = listed(r); m = split(l, w, " ")
@@ -230,10 +250,15 @@ fold_status() {
         if (at(need[name[i]]) && !ok[name[i]] && !(name[i] == "simplify" && no_simplify))
           refuse(s " needs " name[i] " done or skipped first (tier " tier ")")
       if (s == "build" && built) refuse("build needs a review, verify or finalize loop, or a new plan, after the last build")
+      if (s == "build" && st == "done") check_cap()
       if (st == "done" && (stops == "" ? at(stop[s]) : index(stops, " " s " ")) && !(last[s] ~ /^stopped awaiting answer/ && r ~ /^user: *[^ ]/))
         refuse(s " is an active stop: log \"" s " stopped <file> awaiting answer\", ask, then \"" s " done <file> user: <answer>\"")
     }
     function fold(s, st, r,   i, from, w) {
+      if (s == "build") { tbuilt = 1; if (st == "done") rounds++ }
+      if (s == "plan" && st == "done") rounds = raise = 0
+      if (s == "ship" && st == "done" && r ~ /^loop cap: [1-9][0-9]*( |$)/) { split(r, w, " "); logcap = w[3] + 0 }
+      if (s == "ship" && st == "done" && r ~ /^loop cap raised to [1-9][0-9]*( |$)/) { split(r, w, " "); raise = w[5] + 0 }
       if (s == "ship" && st == "done" && r ~ /^stops:/) stops = substr(listed(r), 7) " "
       if (s == "ship" && st == "done" && is_dark(r)) { split(r, w, /[= ]+/); cap = count(w[3]); steps = counted = 0 }
       else if (s == "ship" && st == "done" && is_off(r)) cap = 0
@@ -242,7 +267,7 @@ fold_status() {
       if (!(s in pos) || s == "retro") return
       seen[s] = 1
       if (s == "tier") {
-        cap = 0
+        cap = 0; logcap = tbuilt = 0
         ok[s] = (st == "done" || st == "skipped"); stops = ""
         tier = (st == "done" && r ~ /^T[012]([^0-9A-Za-z]|$)/) ? substr(r, 1, 2) : "T2"
         return
@@ -408,6 +433,8 @@ case "$cmd" in
     case "$reason" in model=*|source=*) die "reason must not start with model= or source=" ;; esac
     line="$step $kind $(date -u +%FT%TZ) $name $file${model:+ model=$model}${reason:+ $reason}"
     guard_claim "$folder" "$(session_id)"
+    # A build call starts a round: refuse it at the loop cap, before any work is paid for.
+    [ "$step" != build ] || [[ $reason == "skipped: "* ]] || check_transition "$folder" "build call - -"
     printf '%s\n' "$line" >> "$folder/calls.log"
     printf '%s\n' "$line"
     ;;
