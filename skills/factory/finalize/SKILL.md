@@ -26,7 +26,7 @@ turn with the question. The request that started finalize is not the yes. Then, 
 
 - Stage the changed files by name, never `git add -A`. Follow the repo's commit conventions
   (`CONTRIBUTING.md`, `AGENTS.md`, recent history); the user's own instructions win.
-- Push the branch from `decisions.md`. Never push to the default branch.
+- Push the branch from `run.md`. Never push to the default branch.
 - In a worktree, run git as `git -C <worktree>` (and gh from it); the shell may start in the main checkout.
 
 ## 3. PR
@@ -37,10 +37,11 @@ and the open gaps from `gaps.md`. When there is a **PR template**, `pr-body.md` 
 order, drops its HTML comments, and answers every checklist item: ticked, or struck out with a reason. A box
 left empty is not an answer; the template's sections win over a PR-body skill's own shape. With a PR-body
 skill installed (for example `mattpocock-skills:pr`), use it for the text. Show it, ask, then
-`gh pr create --body-file pr-body.md`. Record the url in `decisions.md`.
+`gh pr create --body-file pr-body.md`. Record the url in `run.md`.
 
 Compare the ticket with the final diff. If the scope changed, propose a ticket update through `anmarkoulis:tracker`
-and post only after a yes. Move the ticket to the **ticket state** for "in review" when a layer defines one.
+and post only after a yes. Then `post decisions decisions.md` (the final list, edited in place, after a yes). Move
+the ticket to the **ticket state** for "in review" when a layer defines one.
 
 ## 4. CI
 
@@ -65,7 +66,7 @@ else: ask as above. The `dark:` line is then the user's yes for this ticket's co
 and 3 run without asking. Everything else in them holds: the checks of section 1, files staged by name, never the
 default branch.
 
-- **PR body:** the ticket link, `Closes #<id>` unless `decisions.md` says the issue stays open, and a **Dark run** section (after the PR template's own sections, when there is one)
+- **PR body:** the ticket link, `Closes #<id>` unless `decisions.md` says the issue stays open, the decisions from `decisions.md` (the PR body is where a dark run's decisions go, since it never writes to the ticket), and a **Dark run** section (after the PR template's own sections, when there is one)
   that a reviewer can judge without the task folder: the `dark:` line; the tier reasoning from `tier.md`; the failing,
   then the passing test output (`impl/red<N>.log`, `impl/green<N>.log`, the lines that matter); each verify command with
   its result; every review finding and whether it was fixed or dropped, marked as a self-review; the gaps; the tokens
@@ -89,7 +90,7 @@ Without that line, print the full report: the paragraph, the verdict, absolute p
 
 | Point | Default | Allowed |
 |---|---|---|
-| git workflow | plain git and `gh`, branch from `decisions.md` | `replace` |
+| git workflow | plain git and `gh`, branch from `run.md` | `replace` |
 | merge policy | a person merges (T2 always, and every dark run) | `set` (T0 and T1 only) |
 | unattended | `off`: every commit, push and PR is asked | `set` (`on`, T0 only): `ship` may offer a [dark run](../ship/dark.md) |
 | ticket states | none | `set` |

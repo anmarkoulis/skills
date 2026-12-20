@@ -15,7 +15,7 @@ directory.
 **Layers:** resolve them first ([resolving layers](../../../contracts/layers.md#resolving-layers)).
 
 **Inputs:** the task folder (`ticket.md` for the type, `plan.md`, `spec.md` if present, the regression map in
-`verify.md`, the base sha in `decisions.md`). The run is one worker, picked with `anmarkoulis:delegate`, role
+`verify.md`, the base sha in `run.md`). The run is one worker, picked with `anmarkoulis:delegate`, role
 `manual-tester`; the brief is [tester-brief.md](tester-brief.md) with the case list (step 1), how to reach the app (step 2), the
 task folder and the overrides it resolved. Inline, follow tester-brief.md yourself.
 

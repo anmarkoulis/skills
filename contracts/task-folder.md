@@ -26,7 +26,8 @@ bash <this folder>/factory-task move <slug> <from root> <to root> [<base>]
 | `claim` | `factory-task` | the run that holds the folder ([claims](status.md#claims)); absent when free |
 | `context.md` | intake | summary, related items, prior work; mismatch flags at the top |
 | `ticket.md`, `raw/` | intake via `tracker` | ticket summary; untouched tool output |
-| `decisions.md` | intake, later steps | decided / rejected / confidence with the named missing piece |
+| `run.md` | intake, edited in place | run facts: worktree or inline and its path, branch, base sha, created ticket ids, PR url, confidence with the missing piece. A folder without it falls back to `decisions.md` for these |
+| `decisions.md` | any step, through `factory-task decide` | numbered, append-only decisions: id, time, step, who, decided or rejected, why, superseding ([decisions](status.md#decisions)) |
 | `tier.md` | tier | tier, signals, rules matched, reasoning, re-tiers |
 | `combined.md`, `debugging/`, or `spec.md`, `spec-questions.md` | understand, via `debugging` or `spec` | root-cause verdict, or spec plus question ledger |
 | `plan.md` | plan | the plan; never committed |

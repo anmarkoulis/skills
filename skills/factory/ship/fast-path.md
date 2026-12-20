@@ -28,7 +28,8 @@ steps below write no `reports/` file); with `full`, a few lines.
 4. **review.** Read your own diff against the base sha with the checklist in
    [../review/reviewer-brief.md](../review/reviewer-brief.md) and the review rules file read from the base
    branch. Write `review.md`, marked not independent. Show the findings with the scope table from
-   [stops.md](stops.md); the user keeps or drops each, and dropped ones go to `decisions.md`. A kept finding that
+   [stops.md](stops.md); the user keeps or drops each, and each dropped one:
+   `ft decide <folder> review rejected user <finding> <reason>`. A kept finding that
    needs code:
    `ft log <folder> review loop review.md →build <findings>`, then `ship`'s loop cap and back to step 3. None:
    `ft log <folder> review done review.md <what was reviewed>`.

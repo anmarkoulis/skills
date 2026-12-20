@@ -1,6 +1,6 @@
 ---
 name: tracker
-description: Use when a factory step needs the issue tracker, to read a ticket with its comments and relations, create a bug, feature, task or improvement, or post a spec or a plan comment. Default implementation is GitHub Issues with a paste fallback.
+description: Use when a factory step needs the issue tracker, to read a ticket with its comments and relations, create a bug, feature, task or improvement, or post a spec, a plan or a decisions comment. Default implementation is GitHub Issues with a paste fallback.
 ---
 
 # tracker
@@ -38,7 +38,7 @@ type from the labels. Otherwise ask the user.
 2. GitHub: `gh issue create`, with the matching label when the repo has one (the **type labels** override), and
    `Part of #<parent>` in the body when there is a parent. Otherwise print the draft for the user to file and
    ask for the new id.
-3. Save the new item to `raw/<id>.json` (or `.md`) and record its id and url in `decisions.md`; with no task
+3. Save the new item to `raw/<id>.json` (or `.md`) and record its id and url in `run.md`; with no task
    folder yet (`intake`), return them and the caller saves them once it exists. Never overwrite `ticket.md`.
 
 ## `post spec <file>`
@@ -53,6 +53,12 @@ ticket already has a comment starting with it, edit that one
 (`gh api -X PATCH repos/{owner}/{repo}/issues/comments/<comment id> -F body=@<file>`). Never post a second plan
 comment.
 
+## `post decisions <file>`
+
+As `post plan comment`, but the comment starts with the line `<!-- factory:decisions -->`, then the text of
+`<file>` (`decisions.md`). Edited in place on later posts, never a second comment, and each post after a yes. The
+**decisions destination** `none`, or no ticket id: skip and say so.
+
 ## Rules
 
 - Never put credentials, personal data or customer details in a created issue or comment.
@@ -65,3 +71,4 @@ comment.
 |---|---|---|
 | mechanics of every operation | GitHub Issues through `gh`, paste fallback | `replace` |
 | type labels | the repo's label with the type's name, if it exists | `set` |
+| decisions destination | the ticket, through `post decisions` | `set` (`none` allowed) |

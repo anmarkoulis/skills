@@ -25,7 +25,7 @@ When `ticket.md` says bug, run every case twice: A on the base, B on the fix. Th
 fix must not. Features and improvements run once, as above.
 
 - **Swap** with verify's **A/B mechanism** (default: save the production diff against the base sha from
-  `decisions.md` as a patch under `verify/manual/`, check out those files at that sha, run A, re-apply the patch,
+  `run.md` as a patch under `verify/manual/`, check out those files at that sha, run A, re-apply the patch,
   confirm with `git diff --stat`). Never stash. A file the fix adds is untracked, so the patch does not carry it:
   move it to `verify/manual/added/` for A and back for B. After each swap, restart
   whatever does not reload on its own (a worker, a build step, a server without hot reload) and wait until the

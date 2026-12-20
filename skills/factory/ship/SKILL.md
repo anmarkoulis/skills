@@ -53,7 +53,7 @@ that path from then on.
 
 | # | Step | Call | Writes |
 |---|---|---|---|
-| 1 | intake | `anmarkoulis:intake` | task folder, `context.md`, `ticket.md`, `decisions.md` |
+| 1 | intake | `anmarkoulis:intake` | task folder, `context.md`, `ticket.md`, `run.md`, `decisions.md` |
 | 2 | tier | `anmarkoulis:tier` | `tier.md` |
 | 3 | understand | `anmarkoulis:understand` (bug → root cause, feature → spec); may re-tier | `combined.md` or `spec.md` |
 | 4 | plan | `anmarkoulis:plan` | `plan.md` |
@@ -93,7 +93,7 @@ show the file, ask **continue / change / stop here**. At an inactive stop, log
 `ft log <folder> <step> done <file> <reason>`, give the step report and continue. Asks inside a step are never skipped.
 
 **Recap.** At every active stop and at the loop cap stop, once the `stopped` line is logged and before the file and
-the question, run `ft recap <folder> <base>` (the base from `decisions.md`) and copy its output into the reply
+the question, run `ft recap <folder> <base>` (the base from `run.md`) and copy its output into the reply
 line for line, with either **report detail**: from `## Recap:` to the `Code:` line, every absolute path included. The links
 are what the recap is for; never retype, shorten or summarise it, and never leave it only in the tool output.
 
@@ -106,7 +106,7 @@ unanswered stop ([order and stops](../../../contracts/status.md#order-and-stops)
 step, log `ft log <folder> <step> skipped - user: <their words>`.
 
 The tier is not known when intake ends, so run `tier` first and then apply the intake stop for that tier,
-showing `decisions.md` and `tier.md` together.
+showing `decisions.md`, `run.md` and `tier.md` together.
 
 ## Resume
 
@@ -114,6 +114,7 @@ Claim the folder first (Start, step 1). Then read `ft last <folder>`, key on its
 resumed from. In a run that [cannot ask](../../../contracts/stops.md#nobody-to-answer), a row that asks ends the run
 instead: log its line again and print the question. Run `ft dark <folder>`: `dark:` means [dark.md](dark.md) applies: its "Run it" in a
 `claude -p` session, its "After a stop" in any other. At T0, a step the table names is re-entered in [fast-path.md](fast-path.md). If the file the line names is missing, re-run that step instead of showing it.
+In an older folder without `run.md`, every step takes the path, branch and base sha from `decisions.md`.
 
 | Last line | Continue at |
 |---|---|
@@ -121,10 +122,10 @@ instead: log its line again and print the question. Run `ft dark <folder>`: `dar
 | `ship stopped … loop cap <N> reached` or `… repeat finding …` | the loop cap stop: show the rounds, log the line again, ask again |
 | `ship stopped … loop cap <N>: stopped by user` | retro |
 | `ship stopped … budget: …` | [dark.md](dark.md#after-a-stop), "After a stop" |
-| `ship …` | apply this table to the last non-`ship` line |
+| `ship …` | apply this table to the last non-`ship` line (none: intake) |
 | `debugging …` or `spec …` | re-run understand (it reuses the files that exist) |
 | `qa-tests …` or `manual-test …` | re-run verify (it reuses the files that exist) |
-| `<step> stopped … question.md awaiting answer` | show the question, ask it, write the answer to `decisions.md`, log `ft log <folder> <step> changed question.md <the answer>`, re-run that step |
+| `<step> stopped … question.md awaiting answer` | show the question, ask it, record the answer with `ft decide <folder> <step> decided user <answer> <why>`, log `ft log <folder> <step> changed question.md <the answer>`, re-run that step |
 | `<step> stopped … awaiting answer` | that stop: show the file, log the line again (it releases the claim, so any session can answer), ask again |
 | `<step> stopped` with any other reason | show the reason, log the line again, ask, then re-run that step |
 | `<step> changed` | re-run that step, then its stop |

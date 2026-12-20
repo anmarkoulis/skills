@@ -639,4 +639,88 @@ no bash "$ft" recap
 no bash "$ft" recap "$p" main extra
 no bash "$ft" recap "$r"
 
+# Decisions (#102): `decide` appends a numbered entry to decisions.md and logs a ship line.
+dc=$(bash "$ft" -C "$tmp" path decide)
+dec() { bash "$ft" decide "$@"; }
+refused_decide() { # a refusal exits 2 and writes to neither file
+  local was rc=0; was=$(cat "$dc/status.md" "$dc/decisions.md" 2>/dev/null; ls "$dc")
+  dec "$@" >/dev/null 2>&1 || rc=$?
+  [ "$rc" = 2 ] || fail "decide expected exit 2, got $rc: $*"
+  [ "$(cat "$dc/status.md" "$dc/decisions.md" 2>/dev/null; ls "$dc")" = "$was" ] || fail "a refused decide wrote: $*"
+}
+refused_decide "$dc" nostep decided user x y # with no decisions.md yet, none is created
+ok dec "$dc" intake decided user "use a worktree" "the user asked"
+e=$(dec "$dc" review rejected user "retry on 404." "the caller handles it.")
+[ "$(head -n 1 "$dc/decisions.md")" = "# Decisions" ] || fail "decide: heading"
+[[ $e =~ ^-\ D2\ [0-9-]{10}T[0-9:]{8}Z\ review\ user\ rejected:\ retry\ on\ 404\.\ Why:\ the\ caller\ handles\ it\.$ ]] \
+  || fail "decide: entry line: $e"
+[ "$(tail -n 1 "$dc/decisions.md")" = "$e" ] || fail "decide: entry not appended"
+sed -n 2,3p "$dc/decisions.md" | grep -q '^- D1 [^ ]* intake user decided: use a worktree\. Why: the user asked\.$' || fail "decide: D1 line"
+[ "$(tail -n 1 "$dc/status.md" | nt)" = "ship done T decisions.md D2 review user rejected: retry on 404" ] \
+  || fail "decide: status line: $(tail -n 1 "$dc/status.md")"
+# Supersedes: the old line stays, the new one says so; a missing, repeated or superseded target is refused.
+ok dec --supersedes D2 "$dc" review decided layer:am "retry once" "reviewed again"
+[ "$(tail -n 1 "$dc/decisions.md" | sed 's/^- D3 [^ ]* //')" = "review layer:am decided: retry once. Why: reviewed again. Supersedes D2." ] || fail "decide: supersedes line"
+grep -q '^- D2 .*the caller handles it\.$' "$dc/decisions.md" || fail "decide: the superseded entry changed"
+refused_decide --supersedes D2 "$dc" review decided user x y
+refused_decide --supersedes D9 "$dc" review decided user x y
+refused_decide --supersedes D1x "$dc" review decided user x y
+# The refusals of rule 4.
+refused_decide "$dc" nostep decided user x y
+refused_decide "$dc" review chosen user x y
+refused_decide "$dc" review decided worker x y
+refused_decide "$dc" review decided layer: x y
+refused_decide "$dc" review decided user "" y
+refused_decide "$dc" review decided user x ""
+refused_decide "$dc" review decided user "   " y
+refused_decide "$dc" review decided user x "  "
+refused_decide "$dc" review decided user "$(printf 'a\nb')" y
+refused_decide "$dc" review decided user x "$(printf 'a\rb')"
+refused_decide "$dc" review decided user x
+refused_decide "$dc" review decided user "$(printf 'a\tb')" y # control characters
+refused_decide "$dc" review decided user x "$(printf 'a\033[2Jb')"
+refused_decide "$dc" review decided user x "replaces it. Supersedes D3." # only the flag writes that
+ok dec "$dc" review decided user "ναι, an em dash — and D3" "it supersedes D3 in spirit only"
+refused_decide "$tmp/nowhere" review decided user x y
+# Old hand-written content is kept byte for byte, also without a final newline; ids come only from entry lines.
+dh=$(bash "$ft" -C "$tmp" path decide-old)
+printf '# Decisions\nWorktree: /x. D7 was talked about; D30 too.\n- see D3 of the old notes' > "$dh/decisions.md"
+old=$(cat "$dh/decisions.md")
+ok dec "$dh" intake decided user a b
+[ "$(head -c "${#old}" "$dh/decisions.md")" = "$old" ] || fail "decide: old content changed"
+[ "$(sed -n '3p' "$dh/decisions.md")" = "- see D3 of the old notes" ] && [ "$(sed -n '4p' "$dh/decisions.md" | cut -d' ' -f1-2)" = "- D1" ] \
+  || fail "decide: entry glued to the old last line or wrong id: $(cat "$dh/decisions.md")"
+# D2 must not match D20: only D2 is superseded here.
+printf '%s\n' '- D2 2026-01-01T00:00:00Z review user decided: a. Why: b.' '- D3 2026-01-01T00:00:00Z review user decided: a. Why: b. Supersedes D2.' \
+  '- D20 2026-01-01T00:00:00Z review user decided: a. Why: b.' > "$dh/decisions.md"
+refused_decide --supersedes D2 "$dh" review decided user a b
+ok dec --supersedes D20 "$dh" review decided user a b
+[ "$(tail -n 1 "$dh/decisions.md" | cut -d' ' -f2)" = D21 ] || fail "decide: next id after D20"
+# A long file: the id check must not depend on a pipe that grep closes early (pipefail).
+{ echo '- D1 2026-01-01T00:00:00Z review user decided: a. Why: b.'; echo '- D2 2026-01-01T00:00:00Z review user decided: a. Why: b. Supersedes D1.'
+  awk 'BEGIN { for (i = 3; i <= 4000; i++) print "- D" i " 2026-01-01T00:00:00Z review user decided: a. Why: b." }'; } > "$dh/decisions.md"
+refused_old() { no dec --supersedes D1 "$dh" review decided user a b; }
+refused_old; refused_old; refused_old
+ok dec --supersedes D2 "$dh" review decided user a b
+# A stop's answer is accepted after a decision in between (resume does not change).
+ds=$(bash "$ft" -C "$tmp" path decide-stop); t=2026-12-01T10:00:00Z
+printf '%s\n' "intake done $t decisions.md ok" "tier done $t tier.md T2: big" "understand done $t spec.md ok" > "$ds/status.md"
+ok bash "$ft" log "$ds" plan stopped plan.md awaiting answer
+ok dec "$ds" plan decided user "keep three tasks" "asked"
+ok bash "$ft" log "$ds" plan done plan.md "user: approved"
+# Parallel calls get one id each; a held lock refuses, and nothing is left behind.
+dp=$(bash "$ft" -C "$tmp" path decide-parallel)
+for i in 1 2 3 4 5 6 7 8; do { bash "$ft" decide "$dp" review decided model "choice $i" why >/dev/null 2>&1 || true; } & done; wait
+[ "$(sed -n 's/^- \(D[0-9]*\) .*/\1/p' "$dp/decisions.md" | sort -u | wc -l | tr -d ' ')" = 8 ] && [ "$(grep -c '^ship ' "$dp/status.md")" = 8 ] \
+  || fail "parallel decides share an id or are lost: $(cat "$dp/decisions.md")"
+[ ! -e "$dp/decide.lock" ] || fail "decide left its lock"
+: > "$dp/decide.lock"; was=$(cat "$dp/decisions.md" "$dp/status.md"); no bash "$ft" decide "$dp" review decided model a b
+[ "$(cat "$dp/decisions.md" "$dp/status.md")" = "$was" ] && [ -e "$dp/decide.lock" ] || fail "decide ignored a held lock"
+# Another live run's claim refuses; the own run's does not.
+dk=$(bash "$ft" -C "$tmp" path decide-claim)
+echo "one host $(date -u +%FT%TZ)" > "$dk/claim"; was=$(cat "$dk/claim")
+CLAUDE_CODE_SESSION_ID=two no bash "$ft" decide "$dk" review decided user a b
+[ ! -e "$dk/decisions.md" ] && [ ! -s "$dk/status.md" ] && [ "$(cat "$dk/claim")" = "$was" ] || fail "a claim-refused decide wrote"
+CLAUDE_CODE_SESSION_ID=one ok bash "$ft" decide "$dk" review decided user a b
+
 echo "factory-task: all checks passed"
