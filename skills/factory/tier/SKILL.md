@@ -78,6 +78,7 @@ Without that line, print the full report: the paragraph, the verdict, absolute p
 | `verify` | L1 | L1–L2 | L1–L3, base-vs-fix A/B, outside consumers |
 | simplify inventory | skipped | yes | yes |
 | `finalize` merge | merge policy | merge policy | a person merges |
+| `finalize` Rollback section in the PR body | no | no | required |
 | `retro` | one `status.md` line | short | full, with checks proposed |
 | steps loaded | intake, tier, then the [fast path](../ship/fast-path.md); finalize | every step's skill | every step's skill |
 
